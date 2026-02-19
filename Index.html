@@ -1,0 +1,2407 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tsjaad TD – Ultimate Edition</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { 
+    background:#1e1e1e; 
+    color:white; 
+    font-family:'Arial Black', sans-serif; 
+    display:flex; 
+    overflow:hidden;
+    height:100vh;
+    width:100vw;
+  }
+  
+  @media (max-width: 768px) {
+    body { flex-direction: column; }
+    #ui {
+      width: 100% !important;
+      max-height: 40vh !important;
+      padding: 8px !important;
+      border-right: none !important;
+      border-bottom: 3px solid #111;
+      overflow-y: auto;
+      font-size: 12px;
+    }
+    #gameWrap { flex: 1; height: 60vh; }
+    canvas { max-width: 100%; max-height: 100%; width: auto !important; height: auto !important; }
+    button { padding: 8px !important; font-size: 11px !important; margin: 3px 0 !important; }
+    .modeBtn { width: 90% !important; padding: 20px !important; font-size: 18px !important; margin: 10px !important; }
+    #titleScreen h1 { font-size: 48px !important; }
+    #titleScreen .subtitle { font-size: 20px !important; }
+  }
+  
+  #ui { 
+    width:320px; 
+    padding:15px; 
+    background:#2b2b2b; 
+    overflow-y:auto;
+    max-height:100vh;
+    border-right:3px solid #111;
+  }
+  #gameWrap { flex:1; display:flex; justify-content:center; align-items:center; background:#000; }
+  canvas { border:4px solid #111; box-shadow:0 0 30px rgba(0,0,0,0.8); cursor: pointer; }
+  button { 
+    width:100%; margin:6px 0; padding:12px; font-size:13px; cursor:pointer;
+    font-weight:bold; border:2px solid #444; background:#333; color:#fff; transition:all 0.2s;
+  }
+  button:hover { background:#444; transform:scale(1.02); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+  .small { font-size:11px; opacity:.85; margin:8px 0; }
+
+  .crossed-out {
+    position: relative; opacity: 0.4;
+  }
+  .crossed-out::before {
+    content: ''; position: absolute; top: 50%; left: 0; right: 0;
+    height: 4px; background: red; transform: translateY(-50%) rotate(-15deg); z-index: 10;
+  }
+  .crossed-out::after {
+    content: ''; position: absolute; top: 50%; left: 0; right: 0;
+    height: 4px; background: red; transform: translateY(-50%) rotate(15deg); z-index: 10;
+  }
+  
+  /* Title Screen */
+  #titleScreen {
+    position: fixed; top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    background: linear-gradient(180deg, #87ceeb 0%, #f4a460 50%, #daa520 100%);
+    background-size: 400% 400%;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    z-index: 1000; animation: desertShift 20s ease infinite;
+    overflow-y: auto; overflow-x: hidden;
+  }
+  
+  #titleScreen::before {
+    content: ''; position: absolute; top: 10%; right: 15%;
+    width: 150px; height: 150px;
+    background: radial-gradient(circle, #ffeb3b 0%, #ff9800 50%, #ff5722 100%);
+    border-radius: 50%; box-shadow: 0 0 60px #ff9800, 0 0 100px #ff5722;
+    animation: sunPulse 4s ease-in-out infinite;
+  }
+  
+  @keyframes sunPulse { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.1); opacity: 1; } }
+  @keyframes desertShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+  
+  #titleScreen h1 {
+    font-size: 90px; margin: 30px; color: #8b4513;
+    text-shadow: 3px 3px 0px #daa520, 6px 6px 0px #cd853f, 0 0 30px rgba(255,215,0,0.5);
+    animation: float 3s ease-in-out infinite; letter-spacing: 10px; z-index: 10;
+  }
+  
+  @keyframes float { 0%, 100% { transform: translateY(0px) rotate(-2deg); } 50% { transform: translateY(-25px) rotate(2deg); } }
+  
+  #titleScreen .subtitle {
+    font-size: 32px; margin-bottom: 40px; opacity: 0.95; color: #654321;
+    text-shadow: 2px 2px 4px rgba(255,215,0,0.3); animation: pulse 3s ease-in-out infinite;
+    letter-spacing: 6px; z-index: 10;
+  }
+  
+  @keyframes pulse { 0%, 100% { opacity: 0.6; transform: scale(1); } 50% { opacity: 1; transform: scale(1.05); } }
+  
+  .mode-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 20px; padding: 20px; max-width: 1400px; z-index: 10;
+  }
+  
+  .modeBtn {
+    width: 100%; min-width: 280px; padding: 35px 15px; font-size: 22px; font-weight: bold;
+    border: 5px solid #8b4513; border-radius: 20px; cursor: pointer; transition: all 0.3s;
+    text-transform: uppercase; letter-spacing: 2px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index: 10;
+  }
+  
+  @media (max-width: 1200px) { .mode-grid { grid-template-columns: repeat(2, 1fr); gap: 15px; } }
+  @media (max-width: 768px) {
+    .mode-grid { grid-template-columns: 1fr; gap: 10px; padding: 10px; }
+    .modeBtn { min-width: unset; width: 100%; padding: 20px !important; font-size: 18px !important; margin: 0 !important; }
+  }
+  
+  .modeBtn.standard { background: linear-gradient(135deg, #daa520 0%, #cd853f 50%, #d2691e 100%); color: #fff; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); }
+  .modeBtn.plaag { background: linear-gradient(135deg, #8b0000 0%, #dc143c 50%, #ff4500 100%); color: #fff; animation: plaagPulse 2s ease-in-out infinite; }
+  .modeBtn.hard { background: linear-gradient(135deg, #2c003e 0%, #6a0572 50%, #c70039 100%); color: #fff; animation: hardPulse 1.5s ease-in-out infinite; }
+  .modeBtn.speed { background: linear-gradient(135deg, #0066cc 0%, #00aaff 50%, #00ffff 100%); color: #fff; animation: speedPulse 1s ease-in-out infinite; }
+  .modeBtn.armoede { background: linear-gradient(135deg, #4a4a4a 0%, #2a2a2a 50%, #1a1a1a 100%); color: #aaa; border-color: #666; }
+  .modeBtn.boss { background: linear-gradient(135deg, #ff0000 0%, #8b0000 50%, #4a0000 100%); color: #fff; animation: bossPulse 2s ease-in-out infinite; }
+  .modeBtn.mutatie { background: linear-gradient(135deg, #00c853 0%, #006600 50%, #004400 100%); color: #adffa3; text-shadow: 0 0 10px #00ff44; animation: mutatiePulse 2s ease-in-out infinite; border-color: #00ff44; }
+  .modeBtn.dubbelhealth { background: linear-gradient(135deg, #0d47a1 0%, #1565c0 50%, #1976d2 100%); color: #fff; text-shadow: 0 0 10px #4fc3f7; animation: dhPulse 2s ease-in-out infinite; }
+  .modeBtn.tsjaad { background: linear-gradient(135deg, #ff6f00 0%, #e65100 50%, #bf360c 100%); color: #fff; text-shadow: 0 0 15px #ff9800; animation: tsjaadPulse 1.2s ease-in-out infinite; border-color: #ff9800; }
+  
+  @keyframes plaagPulse { 0%, 100% { box-shadow: 0 10px 30px rgba(139,0,0,0.5); transform: scale(1); } 50% { box-shadow: 0 10px 50px rgba(255,69,0,0.8), 0 0 40px rgba(255,69,0,0.6); transform: scale(1.02); } }
+  @keyframes hardPulse { 0%, 100% { box-shadow: 0 10px 30px rgba(106,5,114,0.5); transform: scale(1); } 50% { box-shadow: 0 10px 50px rgba(199,0,57,0.8), 0 0 40px rgba(255,0,128,0.6); transform: scale(1.03); } }
+  @keyframes speedPulse { 0%, 100% { box-shadow: 0 10px 30px rgba(0,102,204,0.5); transform: scale(1); } 50% { box-shadow: 0 10px 50px rgba(0,255,255,0.8), 0 0 40px rgba(0,255,255,0.6); transform: scale(1.03); } }
+  @keyframes bossPulse { 0%, 100% { box-shadow: 0 10px 30px rgba(255,0,0,0.5); transform: scale(1); } 50% { box-shadow: 0 10px 50px rgba(255,0,0,0.9), 0 0 60px rgba(255,0,0,0.7); transform: scale(1.04); } }
+  @keyframes mutatiePulse { 0%, 100% { box-shadow: 0 10px 30px rgba(0,200,83,0.5); transform: scale(1); } 50% { box-shadow: 0 10px 50px rgba(0,255,68,0.9), 0 0 60px rgba(0,255,68,0.6); transform: scale(1.03); } }
+  @keyframes dhPulse { 0%, 100% { box-shadow: 0 10px 30px rgba(13,71,161,0.5); transform: scale(1); } 50% { box-shadow: 0 10px 50px rgba(79,195,247,0.9), 0 0 60px rgba(79,195,247,0.6); transform: scale(1.03); } }
+  @keyframes tsjaadPulse { 0%, 100% { box-shadow: 0 10px 30px rgba(255,111,0,0.5); transform: scale(1); } 50% { box-shadow: 0 10px 60px rgba(255,152,0,0.9), 0 0 60px rgba(255,152,0,0.8); transform: scale(1.05); } }
+  
+  .modeBtn:hover { transform: scale(1.15) rotate(1deg) !important; box-shadow: 0 15px 50px rgba(139,69,19,0.6); }
+
+  /* Settings Button on Title Screen */
+  #settingsBtn {
+    position: fixed; top: 20px; right: 20px;
+    width: 60px; height: 60px;
+    background: rgba(0,0,0,0.5);
+    border: 3px solid #8b4513;
+    border-radius: 50%;
+    font-size: 28px;
+    cursor: pointer;
+    z-index: 1100;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.3s;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+    animation: settingsPulse 4s ease-in-out infinite;
+  }
+  #settingsBtn:hover { transform: rotate(45deg) scale(1.15); background: rgba(139,69,19,0.7); }
+  @keyframes settingsPulse { 0%,100%{box-shadow:0 4px 15px rgba(0,0,0,0.4);} 50%{box-shadow:0 4px 25px rgba(218,165,32,0.5);} }
+
+  /* Settings Overlay */
+  #settingsOverlay {
+    position: fixed; top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    background: rgba(0,0,0,0.75);
+    z-index: 2000;
+    display: none;
+    justify-content: center; align-items: center;
+    backdrop-filter: blur(6px);
+    animation: fadeIn 0.25s ease;
+  }
+  #settingsOverlay.open { display: flex; }
+
+  #settingsPanel {
+    background: linear-gradient(160deg, #2a1a00 0%, #3d2800 40%, #1a0d00 100%);
+    border: 4px solid #8b4513;
+    border-radius: 24px;
+    padding: 40px 45px;
+    min-width: 460px;
+    max-width: 95vw;
+    box-shadow: 0 0 60px rgba(218,165,32,0.3), 0 20px 60px rgba(0,0,0,0.8);
+    position: relative;
+  }
+
+  #settingsPanel h2 {
+    font-size: 36px;
+    color: #daa520;
+    text-align: center;
+    margin-bottom: 30px;
+    text-shadow: 0 0 20px rgba(218,165,32,0.6);
+    letter-spacing: 4px;
+  }
+
+  .settings-section {
+    margin-bottom: 28px;
+  }
+
+  .settings-label {
+    font-size: 14px;
+    color: #cd853f;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .settings-label .vol-value {
+    color: #daa520;
+    font-size: 16px;
+    font-weight: bold;
+    min-width: 40px;
+    text-align: right;
+  }
+
+  /* Custom Slider */
+  .vol-slider {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 10px;
+    border-radius: 5px;
+    background: linear-gradient(to right, #daa520 0%, #daa520 50%, #3a2a0a 50%, #3a2a0a 100%);
+    outline: none;
+    cursor: pointer;
+    border: 2px solid #5a3a00;
+  }
+  .vol-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ffe082, #daa520 60%, #8b6000);
+    border: 3px solid #fff8dc;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    transition: transform 0.15s;
+  }
+  .vol-slider::-webkit-slider-thumb:hover { transform: scale(1.2); }
+  .vol-slider::-moz-range-thumb {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ffe082, #daa520 60%, #8b6000);
+    border: 3px solid #fff8dc;
+    cursor: pointer;
+  }
+
+  .settings-divider {
+    border: none;
+    border-top: 2px solid #5a3a00;
+    margin: 24px 0;
+  }
+
+  /* Language picker */
+  .lang-grid {
+    display: flex;
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  .lang-btn {
+    flex: 1;
+    padding: 14px 8px;
+    border: 3px solid #5a3a00;
+    border-radius: 12px;
+    background: #1a0d00;
+    color: #cd853f;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+    letter-spacing: 1px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    margin: 0;
+  }
+
+  .lang-btn .flag { font-size: 26px; }
+  .lang-btn:hover { background: #3a2000; border-color: #cd853f; color: #daa520; transform: translateY(-2px); }
+  .lang-btn.active {
+    background: linear-gradient(135deg, #3d2000, #5a3000);
+    border-color: #daa520;
+    color: #ffe082;
+    box-shadow: 0 0 15px rgba(218,165,32,0.4);
+  }
+
+  #closeSettings {
+    position: absolute; top: 16px; right: 20px;
+    background: none; border: none;
+    color: #cd853f; font-size: 28px;
+    cursor: pointer; width: auto; margin: 0; padding: 0;
+    line-height: 1;
+    transition: all 0.2s;
+  }
+  #closeSettings:hover { color: #daa520; transform: scale(1.2) rotate(90deg); }
+
+  /* End Screens */
+  .endScreen {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    display: none; flex-direction: column; justify-content: center; align-items: center;
+    z-index: 999; text-align: center; animation: fadeIn 0.5s ease-in; overflow-y: auto;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  
+  #victoryScreen { background: linear-gradient(135deg, #ffd700 0%, #ffed4e 50%, #ffa500 100%); background-size: 400% 400%; animation: victoryPulse 2s ease-in-out infinite, bgShift 10s ease infinite; }
+  @keyframes victoryPulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.3); } }
+  @keyframes bgShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+  #deathScreen { background: linear-gradient(135deg, #8b0000 0%, #ff0000 50%, #8b0000 100%); background-size: 400% 400%; animation: bgShift 8s ease infinite; }
+  
+  .endScreen h1 { font-size: 72px; margin: 30px; text-shadow: 4px 4px 8px rgba(0,0,0,0.7); animation: float 2s ease-in-out infinite; }
+  .endScreen .message { font-size: 24px; margin: 20px; max-width: 700px; line-height: 1.6; }
+  .endScreen .stats { font-size: 28px; margin: 25px; padding: 20px; background: rgba(0,0,0,0.5); border-radius: 15px; border: 3px solid rgba(255,255,255,0.3); }
+  
+  #leaderboard { background: rgba(0,0,0,0.8); padding: 35px; border-radius: 20px; margin: 25px; min-width: 500px; border: 4px solid #ffd700; }
+  @media (max-width: 768px) { #leaderboard { min-width: 90%; padding: 20px; } }
+  #leaderboard h2 { font-size: 36px; margin-bottom: 25px; color: #ffd700; text-shadow: 0 0 10px #ffd700; }
+  .leaderboard-entry { padding: 12px; margin: 8px 0; background: rgba(255,255,255,0.1); border-radius: 8px; font-size: 20px; display: flex; justify-content: space-between; align-items: center; }
+  .leaderboard-entry.player { background: rgba(255,215,0,0.3); border: 3px solid #ffd700; animation: highlight 1s ease-in-out infinite; }
+  @keyframes highlight { 0%, 100% { box-shadow: 0 0 10px #ffd700; } 50% { box-shadow: 0 0 20px #ffd700; } }
+  
+  .restartBtn { padding: 18px 50px; font-size: 28px; margin-top: 35px; border: 4px solid #fff; border-radius: 15px; cursor: pointer; font-weight: bold; background: rgba(0,0,0,0.6); color: #fff; transition: all 0.3s; }
+  .restartBtn:hover { transform: scale(1.1); background: rgba(255,255,255,0.2); box-shadow: 0 0 30px rgba(255,255,255,0.5); }
+</style>
+</head>
+<body>
+
+<!-- Settings Button -->
+<button id="settingsBtn" onclick="openSettings()" title="Instellingen / Settings / Einstellungen">⚙️</button>
+
+<!-- Settings Overlay -->
+<div id="settingsOverlay" onclick="handleOverlayClick(event)">
+  <div id="settingsPanel">
+    <button id="closeSettings" onclick="closeSettings()">✕</button>
+    <h2 id="stg-title">⚙️ INSTELLINGEN</h2>
+
+    <div class="settings-section">
+      <div class="settings-label">
+        <span id="stg-music-label">🎵 MUZIEK VOLUME</span>
+        <span class="vol-value" id="musicVolDisplay">50%</span>
+      </div>
+      <input type="range" class="vol-slider" id="musicVol" min="0" max="100" value="50"
+        oninput="updateMusicVol(this.value)">
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-label">
+        <span id="stg-sfx-label">🔊 GELUIDSEFFECTEN</span>
+        <span class="vol-value" id="sfxVolDisplay">50%</span>
+      </div>
+      <input type="range" class="vol-slider" id="sfxVol" min="0" max="100" value="50"
+        oninput="updateSfxVol(this.value)">
+    </div>
+
+    <hr class="settings-divider">
+
+    <div class="settings-section">
+      <div class="settings-label" id="stg-lang-label">🌍 TAAL / LANGUAGE / SPRACHE</div>
+      <div class="lang-grid">
+        <button class="lang-btn active" id="lang-nl" onclick="setLang('nl')">
+          <span class="flag">🇳🇱</span>
+          <span>Nederlands</span>
+        </button>
+        <button class="lang-btn" id="lang-en" onclick="setLang('en')">
+          <span class="flag">🇬🇧</span>
+          <span>English</span>
+        </button>
+        <button class="lang-btn" id="lang-de" onclick="setLang('de')">
+          <span class="flag">🇩🇪</span>
+          <span>Deutsch</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Title Screen -->
+<div id="titleScreen">
+  <h1>🏜️ TSJAAD TD 🐪</h1>
+  <div class="subtitle" id="title-subtitle">⚔️ VECHT VOOR TSJAAD!!! ⚔️</div>
+  <div class="mode-grid">
+    <button class="modeBtn standard" onclick="startGame('standard')" id="btn-standard">🦟 STANDAARD MODUS</button>
+    <button class="modeBtn plaag" onclick="startGame('plaag')" id="btn-plaag">🌋 PLAAG MODUS 🦠</button>
+    <button class="modeBtn hard" onclick="startGame('hard')" id="btn-hard">💀 HARD MODUS ⚡</button>
+    <button class="modeBtn speed" onclick="startGame('speed')" id="btn-speed">⚡ DUBBEL SNELHEID 🏎️</button>
+    <button class="modeBtn armoede" onclick="startGame('armoede')" id="btn-armoede">💀 ARMOEDE MODUS 💀</button>
+    <button class="modeBtn boss" onclick="startGame('boss')" id="btn-boss">👹 BOSS BATTLE 👹</button>
+    <button class="modeBtn mutatie" onclick="startGame('mutatie')" id="btn-mutatie">🧬 MUTATIE MODUS 🧬</button>
+    <button class="modeBtn dubbelhealth" onclick="startGame('dubbelhealth')" id="btn-dubbelhealth">💙 DUBBEL HEALTH 💙</button>
+    <button class="modeBtn tsjaad" onclick="startGame('tsjaadmodus')" id="btn-tsjaad">🔥 TSJAAD MODUS 🔥</button>
+  </div>
+</div>
+
+<!-- Victory Screen -->
+<div id="victoryScreen" class="endScreen">
+  <h1 id="vs-title">🏆 OVERWINNING! 🏆</h1>
+  <div class="message">
+    <strong id="vs-line1">JE HEBT DE MALARIA MUG VERSLAGEN!</strong><br>
+    <span id="vs-line2">JE HEBT DE PLAAG IN TSJAAD OVERLEEFD!</span><br>
+    <em id="vs-line3">JE BENT TSJAADTASTISCH!!!</em>
+  </div>
+  <div class="stats">
+    <span id="vs-rounds-label">⚔️ Rondes Overleefd:</span> <strong><span id="finalRound"></span></strong><br>
+    <span id="vs-money-label">💰 Totaal Verdiend:</span> <strong>€<span id="finalMoney"></span></strong>
+  </div>
+  <button class="restartBtn" onclick="location.reload()" id="vs-restart">🔄 Opnieuw Spelen</button>
+</div>
+
+<!-- Death Screen -->
+<div id="deathScreen" class="endScreen">
+  <h1 id="ds-title">💀 GAME OVER LOSER 💀</h1>
+  <div class="message" id="deathMessage"></div>
+  <div class="stats" id="deathStats"></div>
+  <div id="leaderboard" style="display:none;">
+    <h2 id="lb-title">🏆 LEADERBOARD 🏆</h2>
+    <div id="leaderboardList"></div>
+  </div>
+  <button class="restartBtn" onclick="location.reload()" id="ds-restart">🔄 Opnieuw Proberen</button>
+</div>
+
+<!-- Game UI -->
+<div id="ui" style="display:none;">
+  <h2 id="gameTitle">🛡️ Tsjaad TD</h2>
+  <div style="margin:10px 0; font-size:16px;">
+    <div id="ui-money-label">💰 Geld: <strong><span id="money">500</span></strong></div>
+    <div id="ui-lives-label">❤️ Levens: <strong><span id="lives">20</span></strong></div>
+    <div id="ui-round-label">🌊 Ronde: <strong><span id="round">1</span><span id="roundMax">/30</span></strong></div>
+  </div>
+  <div id="roundMsg" class="small"></div>
+  <div id="autoRoundMsg" class="small" style="color:#ff6b35; font-weight:bold;"></div>
+  <hr style="margin:10px 0; border-color:#444;">
+  <button onclick="selectTower('speer')" id="tower-speer">⚔️ Speer Werper (€80)</button>
+  <button onclick="selectTower('boog')" id="tower-boog">🏹 Boog Schutter (€125)</button>
+  <button onclick="selectTower('fakkel')" id="tower-fakkel">🔥 Fakkel Drager (€150)</button>
+  <button onclick="selectTower('plaagdokter')" id="tower-plaag">💉 Plaag Dokter (€300)</button>
+  <button onclick="selectTower('aap')" id="tower-aap">🐵 Wilde Aap (€400)</button>
+  <button onclick="selectTower('geweer')" id="tower-geweer">🔫 Soldaat (€550)</button>
+  <button onclick="selectTower('atoom')" id="tower-atoom">💣 Atoombommenwerper (€600)</button>
+  <button id="katoenBtn" onclick="selectTower('katoen')" id="tower-katoen">🌾 Katoen Plantage (€950)</button>
+  <button onclick="selectTower('tsjaadinator')" id="tower-tsjaad">⚡ Tsjaadinator (€2500)</button>
+  <button onclick="selectTower('sniper')" id="tower-sniper">🎯 Sniper (€3000)</button>
+  <hr style="margin:10px 0; border-color:#444;">
+  <button id="startRoundBtn" onclick="startRound()" style="background:#4CAF50; border-color:#45a049;" id="btn-startround">▶️ Start Ronde</button>
+  <p class="small" id="ui-upgrade-hint">💡 Klik op toren = upgrade (Max lvl 4 - Ultimate)</p>
+</div>
+
+<div id="gameWrap">
+  <canvas id="game" width="1200" height="700"></canvas>
+</div>
+
+<script>
+// ===== LANGUAGE SYSTEM =====
+let currentLang = 'nl';
+
+const STRINGS = {
+  nl: {
+    // Settings
+    'stg-title': '⚙️ INSTELLINGEN',
+    'stg-music-label': '🎵 MUZIEK VOLUME',
+    'stg-sfx-label': '🔊 GELUIDSEFFECTEN',
+    'stg-lang-label': '🌍 TAAL / LANGUAGE / SPRACHE',
+    // Title screen
+    'title-subtitle': '⚔️ VECHT VOOR TSJAAD!!! ⚔️',
+    'btn-standard': '🦟 STANDAARD MODUS',
+    'btn-plaag': '🌋 PLAAG MODUS 🦠',
+    'btn-hard': '💀 HARD MODUS ⚡',
+    'btn-speed': '⚡ DUBBEL SNELHEID 🏎️',
+    'btn-armoede': '💀 ARMOEDE MODUS 💀',
+    'btn-boss': '👹 BOSS BATTLE 👹',
+    'btn-mutatie': '🧬 MUTATIE MODUS 🧬',
+    'btn-dubbelhealth': '💙 DUBBEL HEALTH 💙',
+    'btn-tsjaad': '🔥 TSJAAD MODUS 🔥',
+    // Victory
+    'vs-title': '🏆 OVERWINNING! 🏆',
+    'vs-line1': 'JE HEBT DE MALARIA MUG VERSLAGEN!',
+    'vs-line2': 'JE HEBT DE PLAAG IN TSJAAD OVERLEEFD!',
+    'vs-line3': 'JE BENT TSJAADTASTISCH!!!',
+    'vs-rounds-label': '⚔️ Rondes Overleefd:',
+    'vs-money-label': '💰 Totaal Verdiend:',
+    'vs-restart': '🔄 Opnieuw Spelen',
+    // Death
+    'ds-title': '💀 GAME OVER LOSER 💀',
+    'ds-restart': '🔄 Opnieuw Proberen',
+    'lb-title': '🏆 LEADERBOARD 🏆',
+    // Game UI
+    'ui-money-label': '💰 Geld:',
+    'ui-lives-label': '❤️ Levens:',
+    'ui-round-label': '🌊 Ronde:',
+    'tower-speer': '⚔️ Speer Werper (€80)',
+    'tower-boog': '🏹 Boog Schutter (€125)',
+    'tower-fakkel': '🔥 Fakkel Drager (€150)',
+    'tower-plaag': '💉 Plaag Dokter (€300)',
+    'tower-aap': '🐵 Wilde Aap (€400)',
+    'tower-geweer': '🔫 Soldaat (€550)',
+    'tower-atoom': '💣 Atoombommenwerper (€600)',
+    'tower-katoen': '🌾 Katoen Plantage (€950)',
+    'tower-tsjaad': '⚡ Tsjaadinator (€2500)',
+    'tower-sniper': '🎯 Sniper (€3000)',
+    'btn-startround': '▶️ Start Ronde',
+    'ui-upgrade-hint': '💡 Klik op toren = upgrade (Max lvl 4 - Ultimate)',
+    // Death messages (dynamic)
+    'death-survived': 'JE OVERLEEFDE',
+    'death-rounds': 'RONDES IN',
+    'death-toostrong': 'DE VIJANDEN WAREN TE STERK...',
+    'death-fell': '💀 Gevallen op Ronde:',
+    'death-earned': '💰 Totaal Verdiend:',
+    // Round messages
+    'round-farms': '🌾 Plantages: €',
+    'round-label': '▶️ Ronde ',
+    // Auto start
+    'auto-hard': '⚡ AUTO-START INSTANT!',
+    'auto-tsjaad': '🔥 AUTO-START INSTANT!',
+    // Mode names
+    'mode-standard': 'STANDAARD',
+    'mode-plaag': 'PLAAG MODUS',
+    'mode-hard': 'HARD MODUS',
+    'mode-speed': 'DUBBEL SNELHEID',
+    'mode-armoede': 'ARMOEDE MODUS',
+    'mode-boss': 'BOSS MODE',
+    'mode-mutatie': 'MUTATIE MODUS',
+    'mode-dubbelhealth': 'DUBBEL HEALTH',
+    'mode-tsjaadmodus': 'TSJAAD MODUS',
+  },
+  en: {
+    'stg-title': '⚙️ SETTINGS',
+    'stg-music-label': '🎵 MUSIC VOLUME',
+    'stg-sfx-label': '🔊 SOUND EFFECTS',
+    'stg-lang-label': '🌍 LANGUAGE',
+    'title-subtitle': '⚔️ FIGHT FOR CHAD!!! ⚔️',
+    'btn-standard': '🦟 STANDARD MODE',
+    'btn-plaag': '🌋 PLAGUE MODE 🦠',
+    'btn-hard': '💀 HARD MODE ⚡',
+    'btn-speed': '⚡ DOUBLE SPEED 🏎️',
+    'btn-armoede': '💀 POVERTY MODE 💀',
+    'btn-boss': '👹 BOSS BATTLE 👹',
+    'btn-mutatie': '🧬 MUTATION MODE 🧬',
+    'btn-dubbelhealth': '💙 DOUBLE HEALTH 💙',
+    'btn-tsjaad': '🔥 CHAD MODE 🔥',
+    'vs-title': '🏆 VICTORY! 🏆',
+    'vs-line1': 'YOU DEFEATED THE MALARIA MOSQUITO!',
+    'vs-line2': 'YOU SURVIVED THE PLAGUE IN CHAD!',
+    'vs-line3': 'YOU ARE CHADTASTIC!!!',
+    'vs-rounds-label': '⚔️ Rounds Survived:',
+    'vs-money-label': '💰 Total Earned:',
+    'vs-restart': '🔄 Play Again',
+    'ds-title': '💀 GAME OVER LOSER 💀',
+    'ds-restart': '🔄 Try Again',
+    'lb-title': '🏆 LEADERBOARD 🏆',
+    'ui-money-label': '💰 Money:',
+    'ui-lives-label': '❤️ Lives:',
+    'ui-round-label': '🌊 Round:',
+    'tower-speer': '⚔️ Spear Thrower (€80)',
+    'tower-boog': '🏹 Archer (€125)',
+    'tower-fakkel': '🔥 Torch Bearer (€150)',
+    'tower-plaag': '💉 Plague Doctor (€300)',
+    'tower-aap': '🐵 Wild Monkey (€400)',
+    'tower-geweer': '🔫 Soldier (€550)',
+    'tower-atoom': '💣 Atom Bomber (€600)',
+    'tower-katoen': '🌾 Cotton Plantation (€950)',
+    'tower-tsjaad': '⚡ Chadinator (€2500)',
+    'tower-sniper': '🎯 Sniper (€3000)',
+    'btn-startround': '▶️ Start Round',
+    'ui-upgrade-hint': '💡 Click tower = upgrade (Max lvl 4 - Ultimate)',
+    'death-survived': 'YOU SURVIVED',
+    'death-rounds': 'ROUNDS IN',
+    'death-toostrong': 'THE ENEMIES WERE TOO STRONG...',
+    'death-fell': '💀 Fell at Round:',
+    'death-earned': '💰 Total Earned:',
+    'round-farms': '🌾 Plantations: €',
+    'round-label': '▶️ Round ',
+    'auto-hard': '⚡ AUTO-START INSTANT!',
+    'auto-tsjaad': '🔥 AUTO-START INSTANT!',
+    'mode-standard': 'STANDARD',
+    'mode-plaag': 'PLAGUE MODE',
+    'mode-hard': 'HARD MODE',
+    'mode-speed': 'DOUBLE SPEED',
+    'mode-armoede': 'POVERTY MODE',
+    'mode-boss': 'BOSS MODE',
+    'mode-mutatie': 'MUTATION MODE',
+    'mode-dubbelhealth': 'DOUBLE HEALTH',
+    'mode-tsjaadmodus': 'CHAD MODE',
+  },
+  de: {
+    'stg-title': '⚙️ EINSTELLUNGEN',
+    'stg-music-label': '🎵 MUSIKLAUTSTÄRKE',
+    'stg-sfx-label': '🔊 SOUNDEFFEKTE',
+    'stg-lang-label': '🌍 SPRACHE',
+    'title-subtitle': '⚔️ KÄMPFE FÜR TSCHAD!!! ⚔️',
+    'btn-standard': '🦟 STANDARD-MODUS',
+    'btn-plaag': '🌋 SEUCHEN-MODUS 🦠',
+    'btn-hard': '💀 HARD-MODUS ⚡',
+    'btn-speed': '⚡ DOPPELTE GESCHWINDIGKEIT 🏎️',
+    'btn-armoede': '💀 ARMUTS-MODUS 💀',
+    'btn-boss': '👹 BOSS BATTLE 👹',
+    'btn-mutatie': '🧬 MUTATIONS-MODUS 🧬',
+    'btn-dubbelhealth': '💙 DOPPELTE GESUNDHEIT 💙',
+    'btn-tsjaad': '🔥 TSCHAD-MODUS 🔥',
+    'vs-title': '🏆 SIEG! 🏆',
+    'vs-line1': 'DU HAST DIE MALARIA-MÜCKE BESIEGT!',
+    'vs-line2': 'DU HAST DIE SEUCHE IN TSCHAD ÜBERLEBT!',
+    'vs-line3': 'DU BIST TSCHADTASTISCH!!!',
+    'vs-rounds-label': '⚔️ Überlebte Runden:',
+    'vs-money-label': '💰 Gesamtverdienst:',
+    'vs-restart': '🔄 Nochmal Spielen',
+    'ds-title': '💀 GAME OVER VERLIERER 💀',
+    'ds-restart': '🔄 Nochmal Versuchen',
+    'lb-title': '🏆 BESTENLISTE 🏆',
+    'ui-money-label': '💰 Geld:',
+    'ui-lives-label': '❤️ Leben:',
+    'ui-round-label': '🌊 Runde:',
+    'tower-speer': '⚔️ Speerwerfer (€80)',
+    'tower-boog': '🏹 Bogenschütze (€125)',
+    'tower-fakkel': '🔥 Fackelträger (€150)',
+    'tower-plaag': '💉 Seuchenarzt (€300)',
+    'tower-aap': '🐵 Wilder Affe (€400)',
+    'tower-geweer': '🔫 Soldat (€550)',
+    'tower-atoom': '💣 Atombomber (€600)',
+    'tower-katoen': '🌾 Baumwollplantage (€950)',
+    'tower-tsjaad': '⚡ Tschadinator (€2500)',
+    'tower-sniper': '🎯 Scharfschütze (€3000)',
+    'btn-startround': '▶️ Runde Starten',
+    'ui-upgrade-hint': '💡 Turm klicken = Upgrade (Max Lvl 4 - Ultimate)',
+    'death-survived': 'DU HAST',
+    'death-rounds': 'RUNDEN IN',
+    'death-toostrong': 'DIE FEINDE WAREN ZU STARK...',
+    'death-fell': '💀 Gefallen in Runde:',
+    'death-earned': '💰 Gesamtverdienst:',
+    'round-farms': '🌾 Plantagen: €',
+    'round-label': '▶️ Runde ',
+    'auto-hard': '⚡ AUTO-START SOFORT!',
+    'auto-tsjaad': '🔥 AUTO-START SOFORT!',
+    'mode-standard': 'STANDARD',
+    'mode-plaag': 'SEUCHENMODUS',
+    'mode-hard': 'HARD MODUS',
+    'mode-speed': 'DOPPELTE GESCHWINDIGKEIT',
+    'mode-armoede': 'ARMUTS-MODUS',
+    'mode-boss': 'BOSS MODE',
+    'mode-mutatie': 'MUTATIONS-MODUS',
+    'mode-dubbelhealth': 'DOPPELTE GESUNDHEIT',
+    'mode-tsjaadmodus': 'TSCHAD-MODUS',
+  }
+};
+
+function t(key) {
+  return (STRINGS[currentLang] && STRINGS[currentLang][key]) || (STRINGS['nl'][key]) || key;
+}
+
+function setLang(lang) {
+  currentLang = lang;
+  // Update lang buttons
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('lang-' + lang).classList.add('active');
+  // Apply all translations
+  applyTranslations();
+  // Save preference
+  localStorage.setItem('tsjaadTD_lang', lang);
+}
+
+function applyTranslations() {
+  const ids = [
+    'stg-title','stg-music-label','stg-sfx-label','stg-lang-label',
+    'title-subtitle',
+    'btn-standard','btn-plaag','btn-hard','btn-speed','btn-armoede',
+    'btn-boss','btn-mutatie','btn-dubbelhealth','btn-tsjaad',
+    'vs-title','vs-line1','vs-line2','vs-line3',
+    'vs-rounds-label','vs-money-label','vs-restart',
+    'ds-title','ds-restart','lb-title',
+    'ui-money-label','ui-lives-label','ui-round-label',
+    'tower-speer','tower-boog','tower-fakkel','tower-plaag','tower-aap',
+    'tower-geweer','tower-atoom','tower-katoen','tower-tsjaad','tower-sniper',
+    'btn-startround','ui-upgrade-hint'
+  ];
+  for (const id of ids) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = t(id);
+  }
+  // Re-add money/lives/round values (spans inside)
+  const moneyEl = document.getElementById('ui-money-label');
+  if (moneyEl) {
+    const val = document.getElementById('money') ? document.getElementById('money').textContent : '500';
+    moneyEl.innerHTML = t('ui-money-label') + ' <strong><span id="money">' + val + '</span></strong>';
+  }
+  const livesEl = document.getElementById('ui-lives-label');
+  if (livesEl) {
+    const val = document.getElementById('lives') ? document.getElementById('lives').textContent : '20';
+    livesEl.innerHTML = t('ui-lives-label') + ' <strong><span id="lives">' + val + '</span></strong>';
+  }
+  const roundEl = document.getElementById('ui-round-label');
+  if (roundEl) {
+    const val = document.getElementById('round') ? document.getElementById('round').textContent : '1';
+    const max = document.getElementById('roundMax') ? document.getElementById('roundMax').textContent : '/30';
+    roundEl.innerHTML = t('ui-round-label') + ' <strong><span id="round">' + val + '</span><span id="roundMax">' + max + '</span></strong>';
+  }
+}
+
+// ===== SETTINGS =====
+let musicVolume = 0.5;
+let sfxVolume = 0.5;
+
+function openSettings() {
+  document.getElementById('settingsOverlay').classList.add('open');
+}
+function closeSettings() {
+  document.getElementById('settingsOverlay').classList.remove('open');
+}
+function handleOverlayClick(e) {
+  if (e.target === document.getElementById('settingsOverlay')) closeSettings();
+}
+
+function updateMusicVol(val) {
+  musicVolume = val / 100;
+  document.getElementById('musicVolDisplay').textContent = val + '%';
+  // Update slider gradient
+  const slider = document.getElementById('musicVol');
+  slider.style.background = `linear-gradient(to right, #daa520 0%, #daa520 ${val}%, #3a2a0a ${val}%, #3a2a0a 100%)`;
+  // Apply to all music
+  for (const key of Object.keys(sounds)) {
+    if (['mainTheme','volcanoTheme','hardTheme','doubleSpeed','armoede','bossMode','mutatieModus','dubbelHealthModus','tsjaadModus'].includes(key)) {
+      sounds[key].volume = musicVolume;
+    }
+  }
+  localStorage.setItem('tsjaadTD_musicVol', val);
+}
+
+function updateSfxVol(val) {
+  sfxVolume = val / 100;
+  document.getElementById('sfxVolDisplay').textContent = val + '%';
+  const slider = document.getElementById('sfxVol');
+  slider.style.background = `linear-gradient(to right, #daa520 0%, #daa520 ${val}%, #3a2a0a ${val}%, #3a2a0a 100%)`;
+  localStorage.setItem('tsjaadTD_sfxVol', val);
+}
+
+// Load saved settings
+(function loadSettings() {
+  const savedLang = localStorage.getItem('tsjaadTD_lang');
+  if (savedLang) { currentLang = savedLang; }
+
+  const savedMusic = localStorage.getItem('tsjaadTD_musicVol');
+  if (savedMusic !== null) {
+    document.getElementById('musicVol').value = savedMusic;
+    updateMusicVol(savedMusic);
+  }
+  const savedSfx = localStorage.getItem('tsjaadTD_sfxVol');
+  if (savedSfx !== null) {
+    document.getElementById('sfxVol').value = savedSfx;
+    updateSfxVol(savedSfx);
+  }
+
+  if (savedLang) {
+    document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+    const btn = document.getElementById('lang-' + savedLang);
+    if (btn) btn.classList.add('active');
+    applyTranslations();
+  }
+})();
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;
+
+let gameMode = null;
+let autoStartRounds = false;
+let autoRoundCountdown = 0;
+
+// ===== PATHS =====
+const standardPath = [
+  {x:-20,y:350},{x:240,y:350},{x:240,y:160},{x:560,y:160},
+  {x:560,y:510},{x:930,y:510},{x:930,y:290},{x:1220,y:290}
+];
+
+const volcanoPath = [
+  {x:-20,y:130},{x:200,y:130},{x:200,y:400},{x:470,y:400},
+  {x:470,y:200},{x:730,y:200},{x:730,y:530},{x:1000,y:530},
+  {x:1000,y:270},{x:1220,y:270}
+];
+
+const hardPath = [
+  {x:-20,y:350},{x:180,y:350},{x:180,y:180},{x:400,y:180},
+  {x:400,y:520},{x:650,y:520},{x:650,y:280},{x:900,y:280},
+  {x:900,y:480},{x:1220,y:480}
+];
+
+const racePath = [
+  {x:-20,y:350},{x:150,y:350},{x:200,y:300},{x:250,y:250},{x:300,y:200},
+  {x:400,y:180},{x:500,y:190},{x:600,y:220},{x:700,y:270},{x:800,y:280},
+  {x:900,y:260},{x:1000,y:230},{x:1100,y:220},{x:1220,y:220}
+];
+
+const bossPath = [
+  {x:-20,y:350},{x:150,y:350},{x:150,y:180},{x:350,y:180},
+  {x:350,y:520},{x:550,y:520},{x:550,y:150},{x:750,y:150},
+  {x:750,y:550},{x:950,y:550},{x:950,y:250},{x:1220,y:250}
+];
+
+const mutatiePath = [
+  {x:-20,y:100},{x:120,y:100},{x:120,y:600},{x:280,y:600},
+  {x:280,y:200},{x:450,y:200},{x:450,y:500},{x:620,y:500},
+  {x:620,y:150},{x:800,y:150},{x:800,y:450},{x:970,y:450},
+  {x:970,y:280},{x:1220,y:280}
+];
+
+const dubbelHealthPath = [
+  {x:-20,y:250},{x:200,y:250},{x:200,y:500},{x:450,y:500},
+  {x:450,y:150},{x:700,y:150},{x:700,y:400},{x:950,y:400},
+  {x:950,y:200},{x:1100,y:200},{x:1100,y:550},{x:1220,y:550}
+];
+
+const tsjaadPath = [
+  {x:-20,y:50},{x:100,y:50},{x:100,y:200},{x:250,y:200},
+  {x:250,y:80},{x:420,y:80},{x:420,y:350},{x:600,y:350},
+  {x:600,y:120},{x:780,y:120},{x:780,y:480},{x:980,y:480},
+  {x:980,y:300},{x:1100,y:300},{x:1100,y:600},{x:1220,y:600}
+];
+
+let path = standardPath;
+let money=500, lives=20, round=1;
+let selectedTower=null;
+let enemies=[], towers=[], projectiles=[], explosions=[], bananas=[];
+let spawning=false, spawnLeft=0, spawnTimer=0;
+let gameWon=false;
+let totalMoneyEarned = 0;
+let hoveredTower = null;
+let mouseX = 0, mouseY = 0;
+let monkeyBoosts = [];
+
+let nuclearExplosions = [];
+let towersSlowedUntil = new Map();
+let visualEffects = [];
+
+// ===== AUDIO =====
+const sounds = {
+  mainTheme: new Audio('Audio/MainTheme.mp3'),
+  volcanoTheme: new Audio('Audio/VolcanoTheme.mp3'),
+  hardTheme: new Audio('Audio/HardTheme.mp3'),
+  doubleSpeed: new Audio('Audio/DoubleSpeedMode.mp3'),
+  armoede: new Audio('Audio/ArmoedeModus.mp3'),
+  bossMode: new Audio('Audio/BossMode.mp3'),
+  mutatieModus: new Audio('Audio/MutatieModus.mp3'),
+  dubbelHealthModus: new Audio('Audio/DubbelHealthModus.mp3'),
+  tsjaadModus: new Audio('Audio/TsjaadModus.mp3'),
+  explosion: new Audio('Audio/Explosion.mp3'),
+  round: new Audio('Audio/Round.mp3'),
+  kill: new Audio('Audio/Kill.mp3'),
+  upgrade: new Audio('Audio/Upgrade.mp3'),
+  placement: new Audio('Audio/Placement.mp3'),
+  sniper: new Audio('Audio/Sniper.mp3'),
+  monkey: new Audio('Audio/Monkey.mp3')
+};
+
+for(const key of Object.keys(sounds)){
+  if(['mainTheme','volcanoTheme','hardTheme','doubleSpeed','armoede','bossMode','mutatieModus','dubbelHealthModus','tsjaadModus'].includes(key)){
+    sounds[key].loop = true;
+    sounds[key].volume = musicVolume;
+  }
+}
+
+let musicPlaying = false;
+let currentTheme = null;
+
+function playMusic() {
+  if(currentTheme && !musicPlaying) {
+    currentTheme.volume = musicVolume;
+    currentTheme.play().then(() => { musicPlaying = true; }).catch(e => { console.error('Music error:', e); });
+  }
+}
+
+function playSound(soundName) {
+  if(sounds[soundName]) {
+    const sound = sounds[soundName].cloneNode();
+    const baseVol = soundName === 'sniper' ? 0.4 : (soundName === 'monkey' ? 0.6 : 0.5);
+    sound.volume = baseVol * sfxVolume * 2; // sfxVolume 0-1, base volume already 0.5
+    sound.play().catch(e => {});
+  }
+}
+
+// ===== MUTATIONS =====
+const MUTATIONS = [
+  'ondode','snelle','hydra','random','dodelijke',
+  'radioactieve','metalen','kogelvrije','beschermde',
+  'terugkerende','arme','onzichtbare','verslomende',
+  'accelererende','genezende','elite'
+];
+
+function pickMutation(round, mode) {
+  let available = MUTATIONS.filter(m => {
+    if(m === 'metalen' && round < 10) return false;
+    return true;
+  });
+  return available[Math.floor(Math.random() * available.length)];
+}
+
+function getMutationDisplayName(mutation, baseName) {
+  const prefix = {
+    ondode: 'Ondode', snelle: 'Snelle', hydra: 'Hydra', random: 'Random',
+    dodelijke: 'Dodelijke', radioactieve: 'Radioactieve', metalen: 'Metalen',
+    kogelvrije: 'Kogelvrije', beschermde: 'Beschermde', terugkerende: 'Terugkerende',
+    arme: 'Arme', onzichtbare: 'Onzichtbare', verslomende: 'Verslomende',
+    accelererende: 'Accelererende', genezende: 'Genezende', elite: 'ELITE'
+  };
+  return (prefix[mutation] || '') + ' ' + baseName;
+}
+
+// ===== GAME MODE SELECTION =====
+function startGame(mode) {
+  gameMode = mode;
+  document.getElementById('titleScreen').style.display = 'none';
+  document.getElementById('settingsBtn').style.display = 'none';
+  document.getElementById('ui').style.display = 'block';
+
+  if(mode === 'plaag') {
+    path = volcanoPath;
+    document.getElementById('gameTitle').innerHTML = '🌋 <span style="color:#ff6b35">' + t('mode-plaag') + '</span> 🦠';
+    document.getElementById('roundMax').textContent = '';
+    lives = 12; money = 700; autoStartRounds = false;
+    currentTheme = sounds.volcanoTheme;
+  } else if(mode === 'hard') {
+    path = hardPath;
+    document.getElementById('gameTitle').innerHTML = '💀 <span style="color:#c70039">' + t('mode-hard') + '</span> ⚡';
+    document.getElementById('roundMax').textContent = '/50';
+    lives = 20; money = 300; autoStartRounds = true; autoRoundCountdown = 0;
+    document.getElementById('startRoundBtn').style.display = 'none';
+    document.getElementById('autoRoundMsg').textContent = t('auto-hard');
+    currentTheme = sounds.hardTheme;
+  } else if(mode === 'speed') {
+    path = racePath;
+    document.getElementById('gameTitle').innerHTML = '⚡ <span style="color:#00ffff">' + t('mode-speed') + '</span> 🏎️';
+    document.getElementById('roundMax').textContent = '/30';
+    lives = 20; money = 2000; autoStartRounds = false;
+    currentTheme = sounds.doubleSpeed;
+  } else if(mode === 'armoede') {
+    path = standardPath;
+    document.getElementById('gameTitle').innerHTML = '💀 <span style="color:#888">' + t('mode-armoede') + '</span> 💀';
+    document.getElementById('roundMax').textContent = '/30';
+    lives = 1; money = 500; autoStartRounds = false;
+    currentTheme = sounds.armoede;
+    document.getElementById('katoenBtn').disabled = true;
+    document.getElementById('katoenBtn').classList.add('crossed-out');
+  } else if(mode === 'boss') {
+    path = bossPath;
+    document.getElementById('gameTitle').innerHTML = '👹 <span style="color:#ff0000">' + t('mode-boss') + '</span> 👹';
+    document.getElementById('roundMax').textContent = '/1';
+    lives = 20; money = 1000; autoStartRounds = false;
+    currentTheme = sounds.bossMode;
+  } else if(mode === 'mutatie') {
+    path = mutatiePath;
+    document.getElementById('gameTitle').innerHTML = '🧬 <span style="color:#00ff44">' + t('mode-mutatie') + '</span> 🧬';
+    document.getElementById('roundMax').textContent = '/35';
+    lives = 20; money = 600; autoStartRounds = false;
+    currentTheme = sounds.mutatieModus;
+  } else if(mode === 'dubbelhealth') {
+    path = dubbelHealthPath;
+    document.getElementById('gameTitle').innerHTML = '💙 <span style="color:#4fc3f7">' + t('mode-dubbelhealth') + '</span> 💙';
+    document.getElementById('roundMax').textContent = '/30';
+    lives = 20; money = 500; autoStartRounds = false;
+    currentTheme = sounds.dubbelHealthModus;
+  } else if(mode === 'tsjaadmodus') {
+    path = tsjaadPath;
+    document.getElementById('gameTitle').innerHTML = '🔥 <span style="color:#ff9800">' + t('mode-tsjaadmodus') + '</span> 🔥';
+    document.getElementById('roundMax').textContent = '/50';
+    lives = 1; money = 800; autoStartRounds = true; autoRoundCountdown = 0;
+    document.getElementById('startRoundBtn').style.display = 'none';
+    document.getElementById('autoRoundMsg').textContent = t('auto-tsjaad');
+    currentTheme = sounds.tsjaadModus;
+  } else {
+    path = standardPath;
+    document.getElementById('gameTitle').textContent = '🛡️ Tsjaad TD';
+    document.getElementById('roundMax').textContent = '/30';
+    autoStartRounds = false;
+    currentTheme = sounds.mainTheme;
+  }
+
+  document.getElementById('lives').textContent = lives;
+  document.getElementById('money').textContent = money;
+  playMusic();
+  loop();
+}
+
+// ===== TOWERS =====
+const towerTypes={
+  speer:{range:90,rate:40,dmg:3.6,speed:3.2,cost:80,ultCost:800},
+  boog:{range:130,rate:55,dmg:7,speed:2,cost:125,ultCost:1000},
+  plaagdokter:{range:140,rate:40,dmg:8,speed:3.5,cost:300,ultCost:2000,slow:true},
+  geweer:{range:240,rate:12,dmg:3,speed:7,cost:550,ultCost:3000},
+  sniper:{range:550,rate:300,dmg:300,speed:10,cost:5000,ultCost:28000},
+  tsjaadinator:{range:180,rate:5,dmg:3.8,speed:8,cost:2500,ultCost:15000},
+  atoom:{range:180,rate:120,dmg:25,speed:3,cost:600,bomb:true,ultCost:3500},
+  katoen:{range:0,rate:9999,dmg:0,speed:0,cost:950,farm:true,ultCost:4000},
+  aap:{range:120,rate:70,dmg:1.9,speed:0,cost:400,ultCost:2500,monkey:true},
+  fakkel:{range:95,rate:45,dmg:5.5,speed:3,cost:150,ultCost:4000,fire:true}
+};
+
+// ===== ENEMIES =====
+const animalTypes=[
+  {name:'Giraffe',hp:4,speed:1.1,size:14,reward:10,type:'giraffe'},
+  {name:'Leeuw',hp:6,speed:1.25,size:14,reward:12,type:'leeuw'},
+  {name:'Neushoorn',hp:12,speed:0.95,size:18,reward:18,type:'neushoorn'},
+  {name:'Olifant',hp:20,speed:0.8,size:20,reward:25,type:'olifant'},
+  {name:'Cheetah',hp:5.6,speed:1.485,size:14,reward:15,type:'cheetah',minRound:15},
+  {name:'Nijlpaard',hp:28,speed:0.4,size:22,reward:30,type:'nijlpaard',minRound:12},
+  {name:'Kameel',hp:28,speed:0.4,size:20,reward:35,type:'kameel',minRound:18}
+];
+
+const bossType = {name:'Malaria Mug',hp:50000,speed:0.7,size:80,reward:1000,boss:true,type:'mug'};
+const mutatedBossType = {name:'Gemuteerde Malaria Mug',hp:5000000,speed:0.75,size:95,reward:2500,boss:true,type:'mutatedmug'};
+const slowBossType = {name:'Malaria Mug',hp:6500000,speed:0.15,size:120,reward:1000,boss:true,type:'mug'};
+const hydraHydraBossType = {name:'Hydra Malaria Mug',hp:100000,speed:0.8,size:100,reward:2000,boss:true,type:'hydramug'};
+
+function selectTower(t){ 
+  if(gameMode === 'armoede' && t === 'katoen') return;
+  selectedTower=t; 
+}
+
+canvas.onmousemove = e => {
+  const r = canvas.getBoundingClientRect();
+  mouseX = e.clientX - r.left; mouseY = e.clientY - r.top;
+  hoveredTower = null;
+  for(const tw of towers) {
+    const towerSize = 18 * (1 + tw.level * 0.05);
+    if(Math.hypot(tw.x - mouseX, tw.y - mouseY) < towerSize) { hoveredTower = tw; break; }
+  }
+};
+
+canvas.onmouseleave = () => { hoveredTower = null; };
+
+canvas.onclick=e=>{
+  if(gameWon) return;
+  const r=canvas.getBoundingClientRect();
+  const x=e.clientX-r.left, y=e.clientY-r.top;
+
+  for(const tw of towers){
+    const towerSize = 18 * (1 + tw.level * 0.05);
+    if(Math.hypot(tw.x-x,tw.y-y)<towerSize){ handleUpgrade(tw); return; }
+  }
+
+  if(!selectedTower) return;
+  const cfg=towerTypes[selectedTower];
+  if(money<cfg.cost) return;
+  
+  if(selectedTower !== 'aap') {
+    for(let i = 0; i < path.length - 1; i++) {
+      const p1 = path[i], p2 = path[i+1];
+      const dist = distanceToLineSegment(x, y, p1.x, p1.y, p2.x, p2.y);
+      if(dist < 30) return;
+    }
+  }
+  
+  money-=cfg.cost;
+  const newTower = {
+    x,y,key:selectedTower,cool:0,dmg:cfg.dmg,rate:cfg.rate,level:0,
+    ultimate:false,upText:0,farm:cfg.farm||false,slow:cfg.slow||false,
+    monkey:cfg.monkey||false,fire:cfg.fire||false,
+    monkeyTimer:0,boosted:false,boostEndTime:0
+  };
+  if(selectedTower === 'plaagdokter'){ newTower.slowAmount = 0.20; newTower.slowDuration = 180; }
+  if(selectedTower === 'fakkel'){ newTower.fireChance = 0.20; }
+  towers.push(newTower);
+  playSound('placement');
+};
+
+function distanceToLineSegment(px, py, x1, y1, x2, y2) {
+  const dx=x2-x1, dy=y2-y1;
+  const t2=Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/(dx*dx+dy*dy)));
+  return Math.hypot(px-(x1+t2*dx), py-(y1+t2*dy));
+}
+
+function handleUpgrade(t){
+  let upgradeCost;
+  if(t.key==='speer') upgradeCost=50;
+  else if(t.key==='boog') upgradeCost=100;
+  else if(t.key==='plaagdokter') upgradeCost=250;
+  else if(t.key==='geweer') upgradeCost=300;
+  else if(t.key==='atoom') upgradeCost=300;
+  else if(t.key==='sniper') upgradeCost=1500;
+  else if(t.key==='tsjaadinator') upgradeCost=800;
+  else if(t.key==='katoen') upgradeCost=200;
+  else if(t.key==='aap') upgradeCost=200;
+  else if(t.key==='fakkel') upgradeCost=125;
+  else upgradeCost=200;
+
+  if(t.level<3){
+    if(money<upgradeCost) return;
+    money-=upgradeCost;
+    t.level++;
+    if(t.key==='sniper'){ t.dmg+=200; }
+    else if(t.key==='plaagdokter'){ t.dmg*=1.25; t.rate*=0.85; t.slowAmount+=0.05; }
+    else if(t.key==='aap'){ t.dmg*=1.5; }
+    else if(t.key==='fakkel'){ t.dmg*=1.25; t.rate*=0.85; }
+    else if(!t.farm){ t.dmg*=1.25; t.rate*=0.85; }
+    t.upText=90; playSound('upgrade'); return;
+  }
+
+  if(t.ultimate) return;
+  const cost=towerTypes[t.key].ultCost;
+  if(money<cost) return;
+  money-=cost;
+  t.ultimate=true; t.level=4;
+
+  if(t.key==='atoom'){ t.dmg*=3.8; t.rate*=0.55; }
+  else if(t.key==='tsjaadinator'){ t.dmg*=2; t.rate*=0.25; }
+  else if(t.key==='speer'){ t.dmg*=3; t.rate*=1.2; }
+  else if(t.key==='geweer'){ t.dmg*=5.8; t.rate*=0.45; }
+  else if(t.key==='boog'){ t.dmg*=1.9; t.rate*=0.50; }
+  else if(t.key==='sniper'){ t.dmg=5000; }
+  else if(t.key==='plaagdokter'){ t.dmg*=4; t.slowDuration=999999; }
+  else if(t.key==='aap'){ t.dmg*=2; }
+  else if(t.key==='fakkel'){ t.dmg*=5; t.fireChance=1.0; }
+  t.upText=140; playSound('upgrade');
+}
+
+// ===== ROUND =====
+function startRound(){
+  if(spawning||gameWon) return;
+  playSound('round');
+  document.getElementById('round').textContent=round;
+
+  let farmCash=0;
+  for(const t of towers){
+    if(t.farm){
+      const base=80+t.level*40+(t.ultimate?500:0);
+      money+=base; farmCash+=base;
+    }
+  }
+  showRoundMsg(farmCash>0? t('round-farms')+farmCash : t('round-label')+round);
+
+  const maxRound = getMaxRound();
+  if(round === maxRound){
+    if(gameMode === 'mutatie'){
+      spawnLeft=3;
+    } else {
+      spawnLeft=1;
+    }
+    spawning=true; return;
+  }
+
+  let baseEnemies=Math.floor(5+round*1.8);
+  if(gameMode==='plaag') baseEnemies=Math.floor(10+round*2.5);
+  else if(gameMode==='hard') baseEnemies=Math.floor(7+round*2.5);
+  else if(gameMode==='speed') baseEnemies=Math.floor(5+round*1.8);
+  else if(gameMode==='armoede') baseEnemies=Math.floor(5+round*1.8);
+  else if(gameMode==='mutatie') baseEnemies=Math.floor(6+round*2);
+  else if(gameMode==='dubbelhealth') baseEnemies=Math.floor(5+round*1.8);
+  else if(gameMode==='tsjaadmodus') baseEnemies=Math.floor(8+round*2.5);
+
+  spawnLeft=baseEnemies; spawning=true; spawnTimer=0;
+  if(autoStartRounds) autoRoundCountdown=0;
+}
+
+function getMaxRound(){
+  if(gameMode==='standard'||gameMode==='speed'||gameMode==='armoede'||gameMode==='dubbelhealth') return 30;
+  if(gameMode==='hard'||gameMode==='tsjaadmodus') return 50;
+  if(gameMode==='boss') return 1;
+  if(gameMode==='mutatie') return 35;
+  if(gameMode==='plaag') return 999;
+  return 30;
+}
+
+function showRoundMsg(txt){
+  const el=document.getElementById('roundMsg');
+  el.textContent=txt;
+  setTimeout(()=>el.textContent='',2000);
+}
+
+// ===== SPAWN ENEMIES =====
+function spawnEnemy(){
+  const maxRound=getMaxRound();
+  
+  if(round===maxRound){
+    if(gameMode==='mutatie'){
+      enemies.push(makeEnemy({...hydraHydraBossType}));
+      return;
+    }
+    if(gameMode==='standard'||gameMode==='speed'||gameMode==='armoede'){
+      enemies.push(makeEnemy({...bossType})); return;
+    }
+    if(gameMode==='hard'){ enemies.push(makeEnemy({...mutatedBossType})); return; }
+    if(gameMode==='boss'){ enemies.push(makeEnemy({...slowBossType})); return; }
+    if(gameMode==='dubbelhealth'){ enemies.push(makeEnemy({...bossType})); return; }
+    if(gameMode==='tsjaadmodus'){ enemies.push(makeEnemy({...mutatedBossType})); return; }
+  }
+
+  const availableAnimals=animalTypes.filter(a=>!a.minRound||round>=a.minRound);
+  let base=availableAnimals[Math.floor(Math.random()*availableAnimals.length)];
+  
+  let hpScale=1+round*0.14;
+  let speedScale=1+round*0.02;
+
+  if(gameMode==='plaag'){ hpScale*=1.60; speedScale*=1.20; }
+  else if(gameMode==='hard'){ hpScale*=1.5; speedScale*=1.15; }
+  else if(gameMode==='speed'){ speedScale*=2.0; }
+  else if(gameMode==='dubbelhealth'){ hpScale*=2.0; }
+  else if(gameMode==='tsjaadmodus'){ hpScale*=2.0; speedScale*=2.0; }
+
+  if(round>8){ hpScale*=1+0.08*(round-8); speedScale*=1+0.01*(round-8); }
+  if(round>20){ hpScale*=1.70; speedScale*=1.3; }
+  if(round>30){
+    const increments=Math.floor((round-30)/5);
+    if(increments>0){ hpScale*=Math.pow(1.40,increments); speedScale*=(1+0.01*increments); }
+  }
+
+  const baseHp=Math.floor(base.hp*hpScale);
+  const baseSpeed=base.speed*speedScale;
+
+  let mutationChance=0;
+  if(gameMode==='mutatie') mutationChance=0.20;
+  else if(gameMode==='tsjaadmodus') mutationChance=0.02;
+
+  let mutation=null;
+  if(mutationChance>0 && Math.random()<mutationChance){
+    mutation=pickMutation(round, gameMode);
+  }
+
+  let finalHp=baseHp;
+  let finalSpeed=baseSpeed;
+
+  if(mutation==='snelle'){ finalSpeed*=3.0; finalHp=Math.floor(finalHp*0.6); }
+  if(mutation==='elite'){ finalSpeed*=1.5; finalHp=Math.floor(finalHp*4.0); }
+
+  const enemy=makeEnemy({
+    ...base,
+    hp:finalHp,
+    speed:finalSpeed,
+    reward:Math.floor(base.reward*(1+round*0.15)),
+    infected:gameMode==='plaag'
+  });
+
+  if(mutation){
+    enemy.mutation=mutation;
+    enemy.name=getMutationDisplayName(mutation,base.name);
+    applyMutationToEnemy(enemy, mutation, finalHp, finalSpeed, base);
+  }
+
+  enemies.push(enemy);
+}
+
+function applyMutationToEnemy(enemy, mutation, hp, speed, base){
+  if(mutation==='beschermde'){
+    enemy.beschermdShieldUsed=false;
+    enemy.beschermdActive=false;
+    enemy.beschermdTimer=0;
+  }
+  if(mutation==='terugkerende'){
+    enemy.terugkerendeCount=3;
+  }
+  if(mutation==='accelererende'){
+    enemy.baseSpeedForAccel=speed;
+    enemy.accelFactor=0;
+  }
+  if(mutation==='genezende'){
+    enemy.healTimer=0;
+  }
+}
+
+function makeEnemy(t2){
+  return {
+    x:path[0].x,y:path[0].y,i:0,
+    hp:t2.hp,max:t2.hp,speed:t2.speed,
+    baseSpeed:t2.speed,size:t2.size,reward:t2.reward,
+    name:t2.name,type:t2.type,boss:t2.boss||false,
+    infected:t2.infected||false,
+    slowEndTime:0,burning:false,burnDamage:12,burnDuration:0,
+    mutation:null,
+    beschermdShieldUsed:false,beschermdActive:false,beschermdTimer:0,
+    terugkerendeCount:0,
+    accelFactor:0,baseSpeedForAccel:t2.speed,
+    healTimer:0,
+    kameelBoosted:false,kameelBoostTimer:0,kameelLionsSpawned:false
+  };
+}
+
+// ===== WIN & LOSS =====
+function winGame(){
+  gameWon=true;
+  if(currentTheme) currentTheme.pause();
+  document.getElementById('finalRound').textContent=round;
+  document.getElementById('finalMoney').textContent=totalMoneyEarned;
+  document.getElementById('victoryScreen').style.display='flex';
+}
+
+function loseGame(){
+  gameWon=true;
+  if(currentTheme) currentTheme.pause();
+  
+  const modeKey = 'mode-' + gameMode;
+  const modeName = t(modeKey) || 'STANDAARD';
+  
+  let deathMsg, deathStat;
+  if(currentLang === 'de') {
+    deathMsg = `<strong>DU HAST ${round} RUNDEN IN ${modeName} ÜBERLEBT!</strong><br>DIE FEINDE WAREN ZU STARK...`;
+    deathStat = `💀 Gefallen in Runde: <strong>${round}</strong><br>💰 Gesamtverdienst: <strong>€${totalMoneyEarned}</strong>`;
+  } else if(currentLang === 'en') {
+    deathMsg = `<strong>YOU SURVIVED ${round} ROUNDS IN ${modeName}!</strong><br>THE ENEMIES WERE TOO STRONG...`;
+    deathStat = `💀 Fell at Round: <strong>${round}</strong><br>💰 Total Earned: <strong>€${totalMoneyEarned}</strong>`;
+  } else {
+    deathMsg = `<strong>JE OVERLEEFDE ${round} RONDES IN ${modeName}!</strong><br>DE VIJANDEN WAREN TE STERK...`;
+    deathStat = `💀 Gevallen op Ronde: <strong>${round}</strong><br>💰 Totaal Verdiend: <strong>€${totalMoneyEarned}</strong>`;
+  }
+  
+  document.getElementById('deathMessage').innerHTML = deathMsg;
+  document.getElementById('deathStats').innerHTML = deathStat;
+  
+  if(gameMode==='plaag'||gameMode==='hard'){
+    document.getElementById('leaderboard').style.display='block';
+    document.getElementById('lb-title').textContent = t('lb-title');
+    saveAndShowLeaderboard(round, gameMode==='hard'?'hard':'plaag');
+  }
+  document.getElementById('deathScreen').style.display='flex';
+}
+
+function saveAndShowLeaderboard(score,mode='plaag'){
+  const key=mode==='hard'?'tsjaadTD_leaderboard_hard':'tsjaadTD_leaderboard';
+  let lb=JSON.parse(localStorage.getItem(key)||'[]');
+  const entry={score,date:new Date().toLocaleDateString('nl-NL'),time:new Date().toLocaleTimeString('nl-NL'),id:Date.now()};
+  lb.push(entry); lb.sort((a,b)=>b.score-a.score); lb=lb.slice(0,10);
+  localStorage.setItem(key,JSON.stringify(lb));
+  const listEl=document.getElementById('leaderboardList');
+  listEl.innerHTML='';
+  lb.forEach((e,i)=>{
+    const isPlayer=e.id===entry.id;
+    const div=document.createElement('div');
+    div.className='leaderboard-entry'+(isPlayer?' player':'');
+    div.innerHTML=`<span><strong>#${i+1}</strong> - Ronde ${e.score}</span><span style="opacity:0.7">${e.date}</span>`;
+    listEl.appendChild(div);
+  });
+}
+
+// ===== UPDATE =====
+function update(){
+  if(autoStartRounds&&!spawning&&!gameWon&&enemies.length===0) startRound();
+
+  if(spawning){
+    spawnTimer--;
+    if(spawnTimer<=0&&spawnLeft>0){ spawnEnemy(); spawnLeft--; spawnTimer=60-Math.min(40,round); }
+    if(spawnLeft===0&&enemies.length===0){
+      spawning=false;
+      const maxRound=getMaxRound();
+      if(round<maxRound){
+        round++;
+      }
+    }
+  }
+
+  const now=Date.now();
+
+  for(const e of enemies){
+    if(e.mutation==='beschermde'&&!e.beschermdShieldUsed&&e.hp<=e.max*0.5){
+      e.beschermdShieldUsed=true;
+      e.beschermdActive=true;
+      e.beschermdTimer=180;
+    }
+    if(e.beschermdActive){
+      e.beschermdTimer--;
+      if(e.beschermdTimer<=0) e.beschermdActive=false;
+    }
+
+    if(e.mutation==='genezende'){
+      e.healTimer++;
+      if(e.healTimer>=60){
+        e.healTimer=0;
+        e.hp=Math.min(e.max, e.hp+e.max*0.05);
+      }
+    }
+
+    if(e.slowEndTime>0){ e.slowEndTime--; if(e.slowEndTime<=0) e.speed=e.baseSpeed; }
+
+    if(e.burning&&e.burnDuration>0){
+      e.burnDuration--;
+      if(e.burnDuration%60===0) e.hp-=e.burnDamage;
+      if(e.burnDuration<=0) e.burning=false;
+    }
+
+    if(e.mutation==='accelererende'){
+      const progress = e.i / Math.max(1, path.length-1);
+      e.speed = e.baseSpeedForAccel * (1 + progress * 3);
+    }
+
+    if(e.type==='kameel'&&!e.kameelBoosted&&e.hp<=e.max*0.5){
+      e.kameelBoosted=true;
+      e.kameelBoostTimer=60;
+      e.speed*=4;
+      e.baseSpeed*=4;
+    }
+    if(e.kameelBoosted&&e.kameelBoostTimer>0){
+      e.kameelBoostTimer--;
+      if(e.kameelBoostTimer<=0){
+        e.kameelBoosted=false;
+        e.speed/=4;
+        e.baseSpeed/=4;
+      }
+    }
+
+    const p=path[e.i+1];
+    if(!p) continue;
+    const dx=p.x-e.x, dy=p.y-e.y, d=Math.hypot(dx,dy);
+    if(d<e.speed){ e.i++; }
+    else { e.x+=dx/d*e.speed; e.y+=dy/d*e.speed; }
+
+    if(e.boss&&e.i>=path.length-1){ lives=0; loseGame(); }
+  }
+
+  for(const tw of towers){
+    if(tw.upText>0) tw.upText--;
+    if(tw.monkey&&tw.ultimate){
+      tw.monkeyTimer++;
+      if(tw.monkeyTimer>=1500){
+        tw.monkeyTimer=0;
+        playSound('monkey');
+        for(const other of towers){
+          if(other===tw||other.boosted) continue;
+          if(Math.hypot(other.x-tw.x,other.y-tw.y)<=towerTypes.aap.range){ other.boosted=true; other.boostEndTime=500; }
+        }
+        tw.boosted=true; tw.boostEndTime=300;
+      }
+    }
+    if(tw.boosted&&tw.boostEndTime>0){ tw.boostEndTime--; if(tw.boostEndTime<=0) tw.boosted=false; }
+  }
+
+  for(const banana of bananas){
+    banana.lifetime--;
+    for(const e of enemies){
+      if(Math.hypot(e.x-banana.x,e.y-banana.y)<e.size+10){ e.hp-=banana.dmg; banana.dead=true; break; }
+    }
+  }
+  bananas=bananas.filter(b=>!b.dead&&b.lifetime>0);
+
+  for(const ne of nuclearExplosions){
+    ne.t--;
+    if(ne.t<=0) continue;
+    for(const tw of towers){
+      if(Math.hypot(tw.x-ne.x,tw.y-ne.y)<ne.range){
+        tw.nuclearSlowUntil=(tw.nuclearSlowUntil||0);
+        tw.nuclearSlowUntil=Math.max(tw.nuclearSlowUntil, Date.now()+2000);
+      }
+    }
+  }
+  nuclearExplosions=nuclearExplosions.filter(n=>n.t>0);
+
+  for(const tw of towers){
+    if(tw.farm) continue;
+    const isNuclearSlowed=tw.nuclearSlowUntil&&Date.now()<tw.nuclearSlowUntil;
+    if(isNuclearSlowed) continue;
+
+    const rateMultiplier=tw.boosted?0.7:1.0;
+    tw.cool--;
+    if(tw.cool>0) continue;
+
+    const cfg=towerTypes[tw.key];
+
+    if(tw.monkey){
+      let pathPoints=[];
+      for(let i=0;i<path.length-1;i++){
+        const p1=path[i],p2=path[i+1];
+        for(let t2=0;t2<=1;t2+=0.05){
+          const px=p1.x+(p2.x-p1.x)*t2, py=p1.y+(p2.y-p1.y)*t2;
+          if(Math.hypot(px-tw.x,py-tw.y)<cfg.range) pathPoints.push({x:px,y:py});
+        }
+      }
+      if(pathPoints.length>0){
+        const rp=pathPoints[Math.floor(Math.random()*pathPoints.length)];
+        bananas.push({x:rp.x+(Math.random()-0.5)*40,y:rp.y+(Math.random()-0.5)*40,
+          dmg:tw.dmg*3,lifetime:1800,dead:false});
+        tw.cool=tw.rate*rateMultiplier;
+      }
+      continue;
+    }
+
+    let verslomendeSlow=1.0;
+    for(const e of enemies){
+      if(e.mutation==='verslomende'&&Math.hypot(e.x-tw.x,e.y-tw.y)<120){
+        verslomendeSlow=0.6; break;
+      }
+    }
+
+    const target=enemies.find(e=>{
+      if(Math.hypot(e.x-tw.x,e.y-tw.y)>=cfg.range) return false;
+      if(e.mutation==='metalen'&&tw.key!=='atoom') return false;
+      if(e.mutation==='kogelvrije'&&(tw.key==='geweer'||tw.key==='sniper')) return false;
+      if(e.mutation==='onzichtbare'){
+        let inRange=false;
+        for(const otw of towers){
+          if(Math.hypot(e.x-otw.x,e.y-otw.y)<towerTypes[otw.key].range){ inRange=true; break; }
+        }
+        if(!inRange) return false;
+      }
+      return true;
+    });
+    if(!target) continue;
+
+    projectiles.push({
+      x:tw.x,y:tw.y,tx:target.x,ty:target.y,target,
+      speed:cfg.speed,dmg:tw.dmg,bomb:cfg.bomb,
+      gold:tw.ultimate,towerKey:tw.key,tower:tw,
+      fire:tw.fire,fireChance:tw.fireChance||0
+    });
+    tw.cool=tw.rate*rateMultiplier*verslomendeSlow;
+    if(tw.key==='sniper') playSound('sniper');
+  }
+
+  for(const p of projectiles){
+    const dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy);
+    if(d<p.speed){
+      if(p.target.beschermdActive){
+        p.dead=true; continue;
+      }
+      
+      p.target.hp-=p.dmg;
+      if(gameMode==='boss'&&p.target.boss){ money+=Math.floor(p.dmg); totalMoneyEarned+=Math.floor(p.dmg); }
+      if(p.towerKey==='plaagdokter'){
+        const tw=p.tower;
+        if(p.target.slowEndTime<=0||tw.ultimate){
+          p.target.speed=p.target.baseSpeed*(1-tw.slowAmount);
+          p.target.slowEndTime=tw.slowDuration;
+        }
+      }
+      if(p.fire&&Math.random()<p.fireChance){ p.target.burning=true; p.target.burnDuration=300; }
+      if(p.bomb) explosions.push({x:p.target.x,y:p.target.y,r:12,t:22,gold:p.gold});
+      p.dead=true;
+    } else { p.x+=dx/d*p.speed; p.y+=dy/d*p.speed; }
+  }
+
+  for(const ex of explosions){ ex.r+=2.5; ex.t--; }
+  explosions=explosions.filter(e=>e.t>0);
+
+  const toSpawn=[];
+  enemies=enemies.filter(e=>{
+    if(e.hp<=0){
+      if(e.boss){ winGame(); return false; }
+      
+      if(e.mutation==='radioactieve'){
+        playSound('explosion');
+        nuclearExplosions.push({x:e.x,y:e.y,range:90,t:120,maxT:120});
+        visualEffects.push({type:'nuclear',x:e.x,y:e.y,r:5,maxR:90,t:60,maxT:60});
+      }
+      
+      if(e.mutation==='ondode'){
+        const ghost=makeGhostEnemy(e);
+        toSpawn.push(ghost);
+      }
+      
+      if(e.mutation==='hydra'&&!e.isHydraChild){
+        const base=animalTypes.find(a=>a.type===e.type)||animalTypes[0];
+        for(let h=0;h<4;h++){
+          const hpScale=1+round*0.14;
+          const child=makeEnemy({...base,hp:Math.floor(base.hp*hpScale*0.7),speed:base.speed*(1+round*0.02),reward:0});
+          child.i=Math.max(0,e.i-1);
+          child.x=path[Math.max(0,e.i-1)].x+(Math.random()-0.5)*60;
+          child.y=path[Math.max(0,e.i-1)].y+(Math.random()-0.5)*60;
+          child.isHydraChild=true;
+          toSpawn.push(child);
+        }
+      }
+      
+      if(e.mutation==='random'){
+        const base=animalTypes[Math.floor(Math.random()*animalTypes.length)];
+        const hpScale=1+round*0.14;
+        const newE=makeEnemy({...base,hp:Math.floor(base.hp*hpScale),speed:base.speed*(1+round*0.02),reward:0});
+        newE.i=Math.max(0,e.i-1);
+        newE.x=path[Math.max(0,e.i-1)].x;
+        newE.y=path[Math.max(0,e.i-1)].y;
+        toSpawn.push(newE);
+      }
+      
+      if(e.mutation==='terugkerende'&&e.terugkerendeCount>0){
+        e.terugkerendeCount--;
+        e.i=0; e.x=path[0].x; e.y=path[0].y;
+        e.hp=e.max;
+        return true;
+      }
+      
+      if(e.type==='kameel'&&!e.kameelLionsSpawned){
+        e.kameelLionsSpawned=true;
+        const hpScale=1+round*0.14;
+        for(let l=0;l<4;l++){
+          const lion=makeEnemy({...animalTypes.find(a=>a.type==='leeuw'),
+            hp:Math.floor(6*hpScale),speed:1.25*(1+round*0.02),reward:8});
+          lion.i=Math.max(0,e.i-1);
+          lion.x=path[Math.max(0,e.i-1)].x+(Math.random()-0.5)*50;
+          lion.y=path[Math.max(0,e.i-1)].y+(Math.random()-0.5)*50;
+          toSpawn.push(lion);
+        }
+      }
+      
+      if(e.mutation!=='arme'){
+        money+=e.reward; totalMoneyEarned+=e.reward;
+      }
+      
+      if(!e.mutation||e.mutation!=='ondode') playSound('kill');
+      return false;
+    }
+    
+    if(e.i>=path.length-1){
+      if(e.mutation==='dodelijke') lives-=5;
+      else lives--;
+      
+      if(e.mutation==='terugkerende'&&e.terugkerendeCount>0){
+        e.terugkerendeCount--;
+        e.i=0; e.x=path[0].x; e.y=path[0].y;
+        lives--;
+        if(lives<=0){ loseGame(); return false; }
+        return true;
+      }
+      
+      if(lives<=0){ loseGame(); return false; }
+      return false;
+    }
+    return true;
+  });
+
+  for(const e of toSpawn) enemies.push(e);
+
+  for(const vf of visualEffects){ vf.t--; vf.r=vf.maxR*(1-(vf.t/vf.maxT)); }
+  visualEffects=visualEffects.filter(v=>v.t>0);
+
+  projectiles=projectiles.filter(p=>!p.dead);
+  document.getElementById('money').textContent=money;
+  document.getElementById('lives').textContent=lives;
+}
+
+function makeGhostEnemy(original){
+  const ghost=makeEnemy({
+    hp:original.max,speed:original.baseSpeed*1.1,
+    size:original.size,reward:Math.floor(original.reward*0.5),
+    name:'👻 Geest '+original.name.replace(/^[^ ]+ /,''),
+    type:original.type,boss:false
+  });
+  ghost.i=original.i;
+  ghost.x=original.x; ghost.y=original.y;
+  ghost.isGhost=true;
+  return ghost;
+}
+
+// ===== DRAW =====
+function drawPath(){
+  if(gameMode==='mutatie'){
+    const grad=ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+    grad.addColorStop(0,'#0a1a0a');
+    grad.addColorStop(0.5,'#0d2b0d');
+    grad.addColorStop(1,'#0a1a0a');
+    ctx.fillStyle=grad; ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    ctx.strokeStyle='rgba(0,100,0,0.15)';
+    ctx.lineWidth=1;
+    for(let x=0;x<canvas.width;x+=40){
+      ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,canvas.height); ctx.stroke();
+    }
+    for(let y=0;y<canvas.height;y+=40){
+      ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(canvas.width,y); ctx.stroke();
+    }
+
+    ctx.strokeStyle='#1a5c1a';
+    ctx.lineWidth=30; ctx.lineCap='round';
+    ctx.shadowBlur=20; ctx.shadowColor='#00ff44';
+    ctx.beginPath(); ctx.moveTo(path[0].x,path[0].y);
+    for(const p of path) ctx.lineTo(p.x,p.y);
+    ctx.stroke();
+    ctx.shadowBlur=0;
+
+    ctx.strokeStyle='#00cc33';
+    ctx.lineWidth=24; ctx.globalAlpha=0.5;
+    ctx.beginPath(); ctx.moveTo(path[0].x,path[0].y);
+    for(const p of path) ctx.lineTo(p.x,p.y);
+    ctx.stroke(); ctx.globalAlpha=1;
+
+    const warningPositions=[{x:100,y:350},{x:500,y:350},{x:900,y:300}];
+    for(const wp of warningPositions){
+      drawRadiationSymbol(wp.x,wp.y,25);
+    }
+  } else if(gameMode==='dubbelhealth'){
+    const grad=ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+    grad.addColorStop(0,'#001233');
+    grad.addColorStop(0.5,'#003166');
+    grad.addColorStop(1,'#001233');
+    ctx.fillStyle=grad; ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    ctx.strokeStyle='#0d47a1';
+    ctx.lineWidth=28; ctx.lineCap='round';
+    ctx.shadowBlur=15; ctx.shadowColor='#4fc3f7';
+    ctx.beginPath(); ctx.moveTo(path[0].x,path[0].y);
+    for(const p of path) ctx.lineTo(p.x,p.y);
+    ctx.stroke(); ctx.shadowBlur=0;
+
+    ctx.strokeStyle='#1565c0';
+    ctx.lineWidth=22; ctx.globalAlpha=0.7;
+    ctx.beginPath(); ctx.moveTo(path[0].x,path[0].y);
+    for(const p of path) ctx.lineTo(p.x,p.y);
+    ctx.stroke(); ctx.globalAlpha=1;
+  } else if(gameMode==='tsjaadmodus'){
+    const grad=ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+    grad.addColorStop(0,'#1a0500');
+    grad.addColorStop(0.5,'#3d1100');
+    grad.addColorStop(1,'#1a0500');
+    ctx.fillStyle=grad; ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    ctx.strokeStyle='#8b2500';
+    ctx.lineWidth=26; ctx.lineCap='round';
+    ctx.shadowBlur=25; ctx.shadowColor='#ff6600';
+    ctx.beginPath(); ctx.moveTo(path[0].x,path[0].y);
+    for(const p of path) ctx.lineTo(p.x,p.y);
+    ctx.stroke(); ctx.shadowBlur=0;
+
+    ctx.strokeStyle='#e65100';
+    ctx.lineWidth=20; ctx.globalAlpha=0.5;
+    ctx.beginPath(); ctx.moveTo(path[0].x,path[0].y);
+    for(const p of path) ctx.lineTo(p.x,p.y);
+    ctx.stroke(); ctx.globalAlpha=1;
+  } else if(gameMode==='plaag'){
+    const gradient=ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+    gradient.addColorStop(0,'#5a2d0c');
+    gradient.addColorStop(0.5,'#8b4513');
+    gradient.addColorStop(1,'#654321');
+    ctx.fillStyle=gradient; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.strokeStyle='#ff4500'; ctx.lineWidth=28; ctx.lineCap='round';
+    ctx.shadowBlur=25; ctx.shadowColor='#ff0000';
+    ctx.beginPath(); ctx.moveTo(path[0].x,path[0].y);
+    for(const p of path) ctx.lineTo(p.x,p.y); ctx.stroke();
+    ctx.strokeStyle='#ff6347'; ctx.lineWidth=22; ctx.globalAlpha=0.6; ctx.shadowBlur=15;
+    ctx.beginPath(); ctx.moveTo(path[0].x,path[0].y);
+    for(const p of path) ctx.lineTo(p.x,p.y); ctx.stroke();
+    ctx.globalAlpha=1; ctx.shadowBlur=0;
+  } else if(gameMode==='hard'){
+    const gradient=ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+    gradient.addColorStop(0,'#1a0033');
+    gradient.addColorStop(0.5,'#2c003e');
+    gradient.addColorStop(1,'#1a0033');
+    ctx.fillStyle=gradient; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.strokeStyle='#c70039'; ctx.lineWidth=26; ctx.lineCap='round';
+    ctx.shadowBlur=30; ctx.shadowColor='#ff0080';
+    ctx.beginPath(); ctx.moveTo(path[0].x,path[0].y);
+    for(const p of path) ctx.lineTo(p.x,p.y); ctx.stroke();
+    ctx.strokeStyle='#ff0080'; ctx.lineWidth=20; ctx.globalAlpha=0.7; ctx.shadowBlur=20;
+    ctx.beginPath(); ctx.moveTo(path[0].x,path[0].y);
+    for(const p of path) ctx.lineTo(p.x,p.y); ctx.stroke();
+    ctx.globalAlpha=1; ctx.shadowBlur=0;
+  } else if(gameMode==='speed'){
+    const gradient=ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+    gradient.addColorStop(0,'#2c3e50');
+    gradient.addColorStop(0.5,'#34495e');
+    gradient.addColorStop(1,'#2c3e50');
+    ctx.fillStyle=gradient; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.strokeStyle='#555'; ctx.lineWidth=35; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(path[0].x,path[0].y);
+    for(const p of path) ctx.lineTo(p.x,p.y); ctx.stroke();
+    ctx.strokeStyle='#ffeb3b'; ctx.lineWidth=3; ctx.setLineDash([15,10]);
+    ctx.beginPath(); ctx.moveTo(path[0].x,path[0].y);
+    for(const p of path) ctx.lineTo(p.x,p.y); ctx.stroke();
+    ctx.setLineDash([]);
+  } else if(gameMode==='armoede'){
+    const gradient=ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+    gradient.addColorStop(0,'#3a3a3a'); gradient.addColorStop(0.5,'#2a2a2a'); gradient.addColorStop(1,'#1a1a1a');
+    ctx.fillStyle=gradient; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.strokeStyle='#666'; ctx.lineWidth=26; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(path[0].x,path[0].y);
+    for(const p of path) ctx.lineTo(p.x,p.y); ctx.stroke();
+  } else if(gameMode==='boss'){
+    const gradient=ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+    gradient.addColorStop(0,'#2a0a0a'); gradient.addColorStop(0.5,'#440000'); gradient.addColorStop(1,'#2a0a0a');
+    ctx.fillStyle=gradient; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.strokeStyle='#8b0000'; ctx.lineWidth=32; ctx.lineCap='round';
+    ctx.shadowBlur=30; ctx.shadowColor='#ff0000';
+    ctx.beginPath(); ctx.moveTo(path[0].x,path[0].y);
+    for(const p of path) ctx.lineTo(p.x,p.y); ctx.stroke();
+    ctx.strokeStyle='#ff0000'; ctx.lineWidth=26; ctx.globalAlpha=0.6; ctx.shadowBlur=20;
+    ctx.beginPath(); ctx.moveTo(path[0].x,path[0].y);
+    for(const p of path) ctx.lineTo(p.x,p.y); ctx.stroke();
+    ctx.globalAlpha=1; ctx.shadowBlur=0;
+  } else {
+    ctx.fillStyle='#7ab86d'; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.strokeStyle='#c2b280'; ctx.lineWidth=26; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(path[0].x,path[0].y);
+    for(const p of path) ctx.lineTo(p.x,p.y); ctx.stroke();
+    ctx.strokeStyle='#a89968'; ctx.lineWidth=28; ctx.globalAlpha=0.3;
+    ctx.beginPath(); ctx.moveTo(path[0].x,path[0].y);
+    for(const p of path) ctx.lineTo(p.x,p.y); ctx.stroke();
+    ctx.globalAlpha=1;
+  }
+}
+
+function drawRadiationSymbol(x,y,r){
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.globalAlpha=0.25;
+  ctx.fillStyle='#00ff44';
+  ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#0a1a0a';
+  ctx.beginPath(); ctx.arc(0,0,r*0.33,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#00ff44';
+  for(let i=0;i<3;i++){
+    ctx.save();
+    ctx.rotate(i*Math.PI*2/3);
+    ctx.beginPath();
+    ctx.arc(0,0,r,Math.PI*0.1,Math.PI*0.56); ctx.lineTo(0,0); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  ctx.globalAlpha=1; ctx.restore();
+}
+
+function drawEnemy(e){
+  if(e.mutation==='onzichtbare'){
+    let inRange=false;
+    for(const tw of towers){
+      if(Math.hypot(e.x-tw.x,e.y-tw.y)<towerTypes[tw.key].range){ inRange=true; break; }
+    }
+    if(!inRange) return;
+  }
+
+  ctx.save(); ctx.translate(e.x,e.y);
+
+  if(e.isGhost){ ctx.globalAlpha=0.6; }
+  if(e.infected){ ctx.globalAlpha=0.95; }
+
+  const baseColor=e.infected?'#4a5a2a':null;
+
+  if(e.mutation==='metalen'){
+    drawMetalenEnemy(e);
+    drawEnemyHUD(e);
+    ctx.restore(); return;
+  }
+
+  if(e.type==='olifant') drawOlifant(e,baseColor);
+  else if(e.type==='neushoorn') drawNeushoorn(e,baseColor);
+  else if(e.type==='giraffe') drawGiraffe(e,baseColor);
+  else if(e.type==='leeuw') drawLeeuw(e,baseColor);
+  else if(e.type==='cheetah') drawCheetah(e,baseColor);
+  else if(e.type==='nijlpaard') drawNijlpaard(e,baseColor);
+  else if(e.type==='kameel') drawKameel(e,baseColor);
+  else if(e.type==='mug') drawMug(e);
+  else if(e.type==='mutatedmug') drawMutatedMug(e);
+  else if(e.type==='hydramug') drawHydraMug(e);
+
+  ctx.globalAlpha=1;
+
+  drawMutationEffects(e);
+  drawEnemyHUD(e);
+  ctx.restore();
+}
+
+function drawMutationEffects(e){
+  if(!e.mutation) return;
+
+  if(e.mutation==='beschermde'&&e.beschermdActive){
+    ctx.strokeStyle='rgba(255,255,255,0.9)';
+    ctx.lineWidth=4;
+    ctx.shadowBlur=15; ctx.shadowColor='#fff';
+    ctx.beginPath(); ctx.arc(0,0,e.size+6,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.15)';
+    ctx.beginPath(); ctx.arc(0,0,e.size+6,0,Math.PI*2); ctx.fill();
+    ctx.shadowBlur=0;
+  }
+
+  if(e.slowEndTime>0){
+    ctx.strokeStyle='#9333ea'; ctx.lineWidth=2; ctx.globalAlpha=0.5;
+    ctx.beginPath(); ctx.arc(0,0,e.size+3,0,Math.PI*2); ctx.stroke(); ctx.globalAlpha=1;
+  }
+
+  if(e.burning){
+    ctx.fillStyle='rgba(255,100,0,0.7)';
+    ctx.globalAlpha=0.6+Math.sin(Date.now()*0.01)*0.2;
+    ctx.beginPath(); ctx.arc(0,-e.size/2,5,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(e.size/3,-e.size/2.5,4,0,Math.PI*2); ctx.fill();
+    ctx.globalAlpha=1;
+  }
+
+  if(e.isGhost){
+    ctx.strokeStyle='rgba(180,200,255,0.6)';
+    ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(0,0,e.size+4,0,Math.PI*2); ctx.stroke();
+  }
+
+  if(e.mutation==='radioactieve'){
+    ctx.strokeStyle='rgba(0,255,0,0.4)';
+    ctx.lineWidth=2;
+    const t2=Date.now()*0.005;
+    ctx.globalAlpha=0.5+Math.sin(t2)*0.3;
+    ctx.beginPath(); ctx.arc(0,0,e.size+5+Math.sin(t2)*2,0,Math.PI*2); ctx.stroke();
+    ctx.globalAlpha=1;
+  }
+
+  if(e.mutation==='metalen'){
+    ctx.strokeStyle='#c0c0c0'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.arc(0,0,e.size+4,0,Math.PI*2); ctx.stroke();
+  }
+
+  if(e.mutation==='elite'){
+    ctx.strokeStyle='rgba(255,50,50,0.8)'; ctx.lineWidth=3;
+    ctx.shadowBlur=10; ctx.shadowColor='#ff0000';
+    ctx.beginPath(); ctx.arc(0,0,e.size+6,0,Math.PI*2); ctx.stroke();
+    ctx.shadowBlur=0;
+  }
+
+  if(e.mutation==='genezende'){
+    const t3=Date.now()*0.003;
+    ctx.fillStyle='rgba(0,255,100,0.7)';
+    ctx.globalAlpha=0.8;
+    ctx.beginPath(); ctx.arc(Math.cos(t3)*e.size*1.3,-Math.sin(t3)*e.size*1.3,3,0,Math.PI*2); ctx.fill();
+    ctx.globalAlpha=1;
+  }
+
+  if(e.mutation==='accelererende'){
+    ctx.strokeStyle='rgba(255,200,0,0.6)'; ctx.lineWidth=1.5;
+    ctx.globalAlpha=0.7;
+    for(let i=0;i<3;i++){
+      ctx.beginPath();
+      ctx.moveTo(-e.size-5-i*4,-(i-1)*4);
+      ctx.lineTo(-e.size-15-i*4,-(i-1)*4);
+      ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+  }
+
+  if(e.mutation==='verslomende'){
+    ctx.strokeStyle='rgba(100,100,255,0.4)'; ctx.lineWidth=1;
+    ctx.setLineDash([3,3]);
+    ctx.globalAlpha=0.3;
+    ctx.beginPath(); ctx.arc(0,0,120,0,Math.PI*2); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha=1;
+  }
+
+  if(e.mutation==='onzichtbare'){
+    ctx.strokeStyle='rgba(200,200,255,0.5)'; ctx.lineWidth=2;
+    ctx.setLineDash([2,4]);
+    ctx.beginPath(); ctx.arc(0,0,e.size+3,0,Math.PI*2); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  if(e.mutation==='terugkerende'&&e.terugkerendeCount>0){
+    ctx.fillStyle='rgba(255,200,0,0.9)';
+    ctx.font='bold 10px Arial'; ctx.textAlign='center';
+    ctx.fillText('↩'+e.terugkerendeCount,0,-e.size-12);
+  }
+
+  if(e.mutation==='kogelvrije'){
+    ctx.strokeStyle='rgba(200,150,50,0.6)'; ctx.lineWidth=3;
+    ctx.setLineDash([4,2]);
+    ctx.beginPath(); ctx.arc(0,0,e.size+2,0,Math.PI*2); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+
+function drawEnemyHUD(e){
+  ctx.fillStyle='red'; ctx.fillRect(-20,-24,40,5);
+  ctx.fillStyle='lime'; ctx.fillRect(-20,-24,40*(e.hp/e.max),5);
+  ctx.fillStyle='white'; ctx.font='9px Arial'; ctx.textAlign='center';
+  ctx.fillText(e.name,0,-28);
+  
+  if(e.mutation){
+    const mutColors={
+      ondode:'#aaaaff',snelle:'#ffff00',hydra:'#ff6600',random:'#ff00ff',
+      dodelijke:'#ff0000',radioactieve:'#00ff00',metalen:'#c0c0c0',
+      kogelvrije:'#ffa500',beschermde:'#ffffff',terugkerende:'#ffcc00',
+      arme:'#888888',onzichtbare:'#8888ff',verslomende:'#4444ff',
+      accelererende:'#ffaa00',genezende:'#00ff88',elite:'#ff4444'
+    };
+    const col=mutColors[e.mutation]||'#ffff00';
+    ctx.fillStyle=col;
+    ctx.font='bold 8px Arial';
+    ctx.fillText('['+e.mutation.toUpperCase()+']',0,-38);
+  }
+}
+
+function drawOlifant(e,baseColor){
+  ctx.fillStyle=baseColor||'#8b8b8b';
+  ctx.beginPath(); ctx.ellipse(0,0,16,12,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(14,-2,8,7,0,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle=baseColor||'#8b8b8b'; ctx.lineWidth=4;
+  ctx.beginPath(); ctx.moveTo(20,-2); ctx.quadraticCurveTo(26,4,24,10); ctx.stroke();
+  ctx.fillStyle=e.infected?'#3a4a1a':'#7a7a7a';
+  ctx.beginPath(); ctx.ellipse(12,-8,5,6,0,0,Math.PI*2); ctx.fill();
+  ctx.fillRect(-12,8,4,6); ctx.fillRect(-4,8,4,6); ctx.fillRect(4,8,4,6); ctx.fillRect(12,8,4,6);
+}
+function drawNeushoorn(e,baseColor){
+  ctx.fillStyle=baseColor||'#6b6b6b'; ctx.fillRect(-14,-10,28,18); ctx.fillRect(10,-8,10,14);
+  ctx.fillStyle='#d4d4d4'; ctx.beginPath();
+  ctx.moveTo(20,-4); ctx.lineTo(28,-6); ctx.lineTo(20,-2); ctx.fill();
+  ctx.fillStyle=e.infected?'#3a4a1a':'#5a5a5a';
+  ctx.fillRect(-12,8,5,8); ctx.fillRect(-2,8,5,8); ctx.fillRect(8,8,5,8);
+}
+function drawGiraffe(e,baseColor){
+  ctx.fillStyle=e.infected?'#6b6b00':'#daa520';
+  ctx.fillRect(-12,-8,20,14); ctx.fillRect(6,-20,5,12);
+  ctx.beginPath(); ctx.ellipse(8.5,-22,4,3,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=e.infected?'#4a5a00':'#8b4513';
+  ctx.fillRect(-8,-4,3,3); ctx.fillRect(-2,-6,3,3); ctx.fillRect(2,0,3,3);
+  ctx.fillStyle=e.infected?'#5a5a00':'#b8860b';
+  ctx.fillRect(-10,6,3,10); ctx.fillRect(-2,6,3,10); ctx.fillRect(4,6,3,10);
+}
+function drawLeeuw(e,baseColor){
+  ctx.fillStyle='#cd853f'; ctx.fillRect(-12,-8,22,14);
+  ctx.fillStyle='#8b6914';
+  ctx.beginPath(); ctx.arc(12,-2,8,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#cd853f';
+  ctx.beginPath(); ctx.arc(12,-2,5,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#cd853f'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(-12,0); ctx.lineTo(-20,2); ctx.stroke();
+  ctx.fillStyle='#cd853f';
+  ctx.fillRect(-8,6,3,8); ctx.fillRect(0,6,3,8); ctx.fillRect(8,6,3,8);
+}
+function drawCheetah(e,baseColor){
+  ctx.fillStyle=e.infected?'#6b6b00':'#daa520';
+  ctx.fillRect(-10,-6,20,11);
+  ctx.beginPath(); ctx.arc(12,-1,6,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#000'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(14,-4); ctx.lineTo(14,2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(10,-4); ctx.lineTo(10,2); ctx.stroke();
+  ctx.fillStyle=e.infected?'#4a5a00':'#8b4513';
+  ctx.fillRect(-6,-3,2,2); ctx.fillRect(-2,-5,2,2); ctx.fillRect(2,-2,2,2); ctx.fillRect(6,-4,2,2);
+  ctx.strokeStyle=e.infected?'#6b6b00':'#daa520'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(-10,0); ctx.lineTo(-18,4); ctx.stroke();
+  ctx.fillRect(-7,5,2,9); ctx.fillRect(-1,5,2,9); ctx.fillRect(7,5,2,9);
+}
+function drawNijlpaard(e,baseColor){
+  ctx.fillStyle=e.infected?'#3a4a2a':'#5a5a5a';
+  ctx.beginPath(); ctx.ellipse(0,0,18,14,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=e.infected?'#2a3a1a':'#4a4a4a'; ctx.fillRect(12,-10,14,16);
+  ctx.fillStyle=e.infected?'#3a4a2a':'#5a5a5a';
+  ctx.beginPath(); ctx.ellipse(14,-9,3,2,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(24,-9,3,2,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#2a2a2a';
+  ctx.beginPath(); ctx.arc(16,-6,2,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(22,-6,2,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=e.infected?'#6b0000':'#ff69b4'; ctx.fillRect(14,2,12,4);
+  ctx.fillStyle='#fff'; ctx.fillRect(16,2,2,3); ctx.fillRect(20,2,2,3); ctx.fillRect(24,2,2,3);
+  ctx.fillStyle=e.infected?'#2a3a1a':'#4a4a4a';
+  ctx.fillRect(-14,8,6,10); ctx.fillRect(-4,8,6,10); ctx.fillRect(6,8,6,10); ctx.fillRect(16,8,6,10);
+}
+function drawKameel(e,baseColor){
+  const isRed=e.kameelBoosted;
+  ctx.fillStyle=isRed?'#ff4400':(baseColor||'#c8860a');
+  ctx.beginPath(); ctx.ellipse(0,2,16,10,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-5,-8,7,6,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(5,-6,6,5,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=isRed?'#ff6600':(baseColor||'#d4961a');
+  ctx.beginPath(); ctx.arc(18,-2,7,0,Math.PI*2); ctx.fill();
+  ctx.fillRect(10,-4,10,4);
+  ctx.fillStyle=isRed?'#ff4400':'#c8860a';
+  ctx.beginPath(); ctx.arc(16,-8,3,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(22,-8,3,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#1a1a1a'; ctx.beginPath(); ctx.arc(20,-2,2,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=isRed?'#ff6600':'#a06a00';
+  ctx.fillRect(22,0,5,4);
+  ctx.fillStyle=isRed?'#ff4400':(baseColor||'#c8860a');
+  ctx.fillRect(-12,10,4,12); ctx.fillRect(-4,10,4,12);
+  ctx.fillRect(4,10,4,12); ctx.fillRect(12,10,4,12);
+  ctx.strokeStyle=isRed?'#ff4400':'#a06a00'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(-16,2); ctx.lineTo(-22,8); ctx.stroke();
+  if(isRed){
+    ctx.fillStyle='rgba(255,100,0,0.4)';
+    ctx.globalAlpha=0.7;
+    ctx.beginPath(); ctx.arc(0,0,22,0,Math.PI*2); ctx.fill();
+    ctx.globalAlpha=1;
+  }
+}
+function drawMetalenEnemy(e){
+  const silverGrad=ctx.createRadialGradient(-5,-5,2,0,0,e.size*1.5);
+  silverGrad.addColorStop(0,'#ffffff');
+  silverGrad.addColorStop(0.3,'#c0c0c0');
+  silverGrad.addColorStop(0.7,'#808080');
+  silverGrad.addColorStop(1,'#404040');
+  ctx.fillStyle=silverGrad;
+  ctx.beginPath(); ctx.ellipse(0,0,e.size,e.size*0.7,0,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#a0a0a0'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.ellipse(0,0,e.size*0.7,e.size*0.5,0,0,Math.PI*2); ctx.stroke();
+  ctx.fillStyle='#606060';
+  const positions=[{x:e.size*0.6,y:0},{x:-e.size*0.6,y:0},{x:0,y:e.size*0.5},{x:0,y:-e.size*0.5}];
+  for(const pos of positions){
+    ctx.beginPath(); ctx.arc(pos.x,pos.y,3,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#c0c0c0'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(pos.x-2,pos.y); ctx.lineTo(pos.x+2,pos.y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pos.x,pos.y-2); ctx.lineTo(pos.x,pos.y+2); ctx.stroke();
+  }
+  ctx.fillStyle='#333'; ctx.font='bold 9px Arial'; ctx.textAlign='center';
+  ctx.fillText(e.type.toUpperCase().slice(0,3),0,3);
+}
+function drawMug(e){
+  ctx.fillStyle='#1a1a1a';
+  ctx.beginPath(); ctx.ellipse(0,0,12,5,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='rgba(200,200,255,0.3)';
+  ctx.beginPath(); ctx.ellipse(-8,-4,10,6,-0.3,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(8,-4,10,6,0.3,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#2a2a2a'; ctx.lineWidth=1.5;
+  for(let i=-1;i<=1;i++){ ctx.beginPath(); ctx.moveTo(i*6,4); ctx.lineTo(i*8,12); ctx.stroke(); }
+  ctx.strokeStyle='#3a3a3a'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(12,0); ctx.lineTo(20,0); ctx.stroke();
+}
+function drawMutatedMug(e){
+  ctx.save();
+  const pulseScale=1+Math.sin(Date.now()*0.005)*0.1; ctx.scale(pulseScale,pulseScale);
+  ctx.shadowBlur=25; ctx.shadowColor='#ff0080';
+  ctx.fillStyle='#0a0a0a';
+  ctx.beginPath(); ctx.ellipse(0,0,15,7,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='rgba(0,255,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(-5,0,4,2,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(5,0,4,2,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='rgba(138,43,226,0.4)'; ctx.shadowColor='#8a2be2'; ctx.shadowBlur=20;
+  ctx.beginPath(); ctx.ellipse(-12,-6,14,8,-0.3,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(12,-6,14,8,0.3,0,Math.PI*2); ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.strokeStyle='#2a0a0a'; ctx.lineWidth=2.5;
+  for(let i=-2;i<=2;i++){ ctx.beginPath(); ctx.moveTo(i*6,5); ctx.lineTo(i*8,15); ctx.stroke(); }
+  ctx.strokeStyle='#c70039'; ctx.lineWidth=3; ctx.shadowBlur=15; ctx.shadowColor='#ff0080';
+  ctx.beginPath(); ctx.moveTo(15,0); ctx.lineTo(28,-2); ctx.stroke();
+  ctx.fillStyle='#ff0080'; ctx.beginPath(); ctx.moveTo(28,-2); ctx.lineTo(32,-3); ctx.lineTo(30,0); ctx.fill();
+  ctx.shadowBlur=0; ctx.restore();
+}
+function drawHydraMug(e){
+  ctx.save();
+  const t2=Date.now()*0.003;
+  ctx.fillStyle='#4a0000';
+  ctx.beginPath(); ctx.ellipse(0,5,20,10,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='rgba(100,0,150,0.5)';
+  ctx.beginPath(); ctx.ellipse(-18,-5,15,8,-0.4,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(18,-5,15,8,0.4,0,Math.PI*2); ctx.fill();
+  const headPositions=[{x:-12,y:-8},{x:0,y:-14},{x:12,y:-8}];
+  for(let hi=0;hi<headPositions.length;hi++){
+    const hp2=headPositions[hi];
+    const wobble=Math.sin(t2+hi*2)*3;
+    ctx.fillStyle='#8b0000';
+    ctx.beginPath(); ctx.arc(hp2.x,hp2.y+wobble,7,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#ff0000';
+    ctx.beginPath(); ctx.arc(hp2.x,hp2.y+wobble-1,4,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#ffff00';
+    ctx.beginPath(); ctx.arc(hp2.x-2,hp2.y+wobble-1,1.5,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(hp2.x+2,hp2.y+wobble-1,1.5,0,Math.PI*2); ctx.fill();
+  }
+  ctx.strokeStyle='rgba(255,0,0,0.5)'; ctx.lineWidth=3;
+  ctx.shadowBlur=20; ctx.shadowColor='#ff0000';
+  ctx.beginPath(); ctx.arc(0,0,22,0,Math.PI*2); ctx.stroke();
+  ctx.shadowBlur=0;
+  ctx.restore();
+}
+
+function drawTower(tw){
+  const cfg=towerTypes[tw.key];
+  const scale=1+tw.level*0.05;
+  ctx.save(); ctx.translate(tw.x,tw.y); ctx.scale(scale,scale);
+
+  if(tw.nuclearSlowUntil&&Date.now()<tw.nuclearSlowUntil){
+    ctx.strokeStyle='rgba(0,255,0,0.6)'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.arc(0,0,22,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle='rgba(0,255,0,0.1)';
+    ctx.beginPath(); ctx.arc(0,0,22,0,Math.PI*2); ctx.fill();
+  }
+
+  if(tw.boosted){
+    ctx.strokeStyle='rgba(255,215,0,0.6)'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.arc(0,0,20,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle='rgba(255,215,0,0.1)';
+    ctx.beginPath(); ctx.arc(0,0,20,0,Math.PI*2); ctx.fill();
+  }
+
+  if(tw.key==='aap') drawAapTower(tw);
+  else if(tw.key==='fakkel') drawFakkelTower(tw);
+  else if(tw.key==='speer') drawSpeerTower(tw);
+  else if(tw.key==='boog') drawBoogTower(tw);
+  else if(tw.key==='plaagdokter') drawPlaagdokterTower(tw);
+  else if(tw.key==='geweer') drawGeweerTower(tw);
+  else if(tw.key==='sniper') drawSniperTower(tw);
+  else if(tw.key==='atoom') drawAtoomTower(tw);
+  else if(tw.key==='katoen') drawKatoenTower(tw);
+  else if(tw.key==='tsjaadinator') drawTsjaadinator(tw);
+
+  ctx.fillStyle='white'; ctx.font='9px Arial'; ctx.textAlign='center';
+  let nextCost;
+  if(tw.level<3){
+    if(tw.key==='speer') nextCost=50;
+    else if(tw.key==='boog') nextCost=100;
+    else if(tw.key==='plaagdokter') nextCost=250;
+    else if(tw.key==='geweer') nextCost=350;
+    else if(tw.key==='atoom') nextCost=500;
+    else if(tw.key==='sniper') nextCost=2500;
+    else if(tw.key==='tsjaadinator') nextCost=800;
+    else if(tw.key==='katoen') nextCost=200;
+    else if(tw.key==='aap') nextCost=300;
+    else if(tw.key==='fakkel') nextCost=125;
+    else nextCost=200;
+  } else { nextCost=tw.ultimate?0:cfg.ultCost; }
+  const label=tw.level<3?`Lvl ${tw.level} (€${nextCost})`:(tw.ultimate?'ULTIMATE':`ULT (€${cfg.ultCost})`);
+  ctx.fillText(label,0,22/scale);
+  if(tw.upText>0){ ctx.fillStyle='yellow'; ctx.font='bold 10px Arial'; ctx.fillText('UPGRADED!',0,-16/scale); }
+  ctx.restore();
+}
+
+function drawAapTower(tw){
+  const isUltimate=tw.ultimate;
+  const monkeyColor=isUltimate?'#ffd700':'#8b4513';
+  const faceColor=isUltimate?'#ffed4e':'#d2691e';
+  const eyeColor=isUltimate?'#ff4500':'#000';
+  ctx.fillStyle=monkeyColor; ctx.beginPath(); ctx.ellipse(0,2,10,12,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(0,-6,8,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=faceColor; ctx.beginPath(); ctx.ellipse(0,-5,5,6,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=eyeColor;
+  ctx.beginPath(); ctx.arc(-3,-7,isUltimate?2:1.5,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(3,-7,isUltimate?2:1.5,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle=eyeColor; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.arc(0,-3,2,0,Math.PI); ctx.stroke();
+  ctx.fillStyle=monkeyColor;
+  ctx.beginPath(); ctx.arc(-7,-6,3,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(7,-6,3,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle=monkeyColor; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(-8,0); ctx.lineTo(-12,6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(8,0); ctx.lineTo(12,6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-4,12); ctx.lineTo(-6,18); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(4,12); ctx.lineTo(6,18); ctx.stroke();
+  ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(8,8); ctx.quadraticCurveTo(15,5,12,-2); ctx.stroke();
+  for(let i=0;i<=Math.min(tw.level-1,2);i++){
+    ctx.fillStyle='#ffeb3b'; ctx.beginPath();
+    ctx.arc([-2,2,0][i],[2,2,4][i],1.5,0,Math.PI*2); ctx.fill();
+  }
+  if(isUltimate){ ctx.strokeStyle='rgba(255,215,0,0.7)'; ctx.lineWidth=2; ctx.setLineDash([2,2]); ctx.beginPath(); ctx.arc(0,0,18,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]); }
+}
+function drawFakkelTower(tw){
+  ctx.fillStyle=tw.ultimate?'#ff6b35':'#8b4513'; ctx.fillRect(-8,-10,16,20);
+  ctx.fillStyle='#d2b48c'; ctx.beginPath(); ctx.arc(0,-12,6,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=tw.ultimate?'#ff4500':'#8b7355'; ctx.fillRect(8,-8,3,12);
+  ctx.fillStyle=tw.ultimate?'#ff0000':'#ff8800';
+  ctx.beginPath(); ctx.moveTo(9.5,-10); ctx.lineTo(7,-16); ctx.lineTo(9.5,-14); ctx.lineTo(12,-16); ctx.closePath(); ctx.fill();
+  if(tw.level>=2){ ctx.fillStyle='#ffeb3b'; ctx.beginPath(); ctx.arc(9.5,-13,2,0,Math.PI*2); ctx.fill(); }
+  if(tw.level>=3){ ctx.fillStyle='#ff4500'; ctx.beginPath(); ctx.moveTo(9.5,-16); ctx.lineTo(6,-22); ctx.lineTo(9.5,-19); ctx.lineTo(13,-22); ctx.closePath(); ctx.fill(); }
+  if(tw.ultimate){ ctx.strokeStyle='#ff0000'; ctx.lineWidth=2; ctx.globalAlpha=0.7; ctx.beginPath(); ctx.arc(0,0,15,0,Math.PI*2); ctx.stroke(); ctx.globalAlpha=1; }
+}
+function drawSpeerTower(tw){
+  ctx.fillStyle=tw.ultimate?'#9b59b6':'#3f8f4a'; ctx.beginPath(); ctx.arc(0,0,9,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle=tw.ultimate?'#8e44ad':'#e0e0e0'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(-12,0); ctx.lineTo(12,0); ctx.stroke();
+  ctx.fillStyle=tw.ultimate?'#dcd6f7':'#ccc'; ctx.beginPath(); ctx.moveTo(12,0); ctx.lineTo(6,-4); ctx.lineTo(6,4); ctx.fill();
+  if(tw.level>=2){ ctx.strokeStyle='#e0e0e0'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-8,-6); ctx.lineTo(8,-6); ctx.stroke(); ctx.fillStyle='#ccc'; ctx.beginPath(); ctx.moveTo(8,-6); ctx.lineTo(4,-9); ctx.lineTo(4,-3); ctx.fill(); }
+  if(tw.level>=3){ ctx.strokeStyle='#e0e0e0'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-8,6); ctx.lineTo(8,6); ctx.stroke(); ctx.fillStyle='#ccc'; ctx.beginPath(); ctx.moveTo(8,6); ctx.lineTo(4,3); ctx.lineTo(4,9); ctx.fill(); }
+}
+function drawBoogTower(tw){
+  ctx.strokeStyle=tw.ultimate?'#3498db':'#c68642'; ctx.lineWidth=4;
+  ctx.beginPath(); ctx.arc(0,0,10,-Math.PI/2,Math.PI/2); ctx.stroke();
+  ctx.strokeStyle=tw.ultimate?'#5dade2':'#fff'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(0,-10); ctx.lineTo(0,10); ctx.stroke();
+  ctx.fillStyle=tw.ultimate?'#21618c':'#8b5a2b'; ctx.fillRect(-3,-3,6,6);
+  if(tw.level>=2){ ctx.strokeStyle='#c68642'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(-6,0,8,-Math.PI/2,Math.PI/2); ctx.stroke(); }
+  if(tw.level>=3){ ctx.strokeStyle='#c68642'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(6,0,8,-Math.PI/2,Math.PI/2); ctx.stroke(); }
+}
+function drawPlaagdokterTower(tw){
+  ctx.fillStyle=tw.ultimate?'#ffd700':'#e91e63'; ctx.beginPath(); ctx.arc(0,0,10,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.fillRect(-2,-7,4,14); ctx.fillRect(-7,-2,14,4);
+  if(tw.level>=2){ ctx.strokeStyle=tw.ultimate?'#ffd700':'#c2185b'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(8,-8); ctx.lineTo(11,-11); ctx.stroke(); ctx.fillStyle=tw.ultimate?'#ffd700':'#fff'; ctx.fillRect(10,-12,2,2); }
+  if(tw.level>=3){ ctx.strokeStyle=tw.ultimate?'#ffd700':'#c2185b'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(-8,-8); ctx.lineTo(-11,-11); ctx.stroke(); ctx.fillStyle=tw.ultimate?'#ffd700':'#fff'; ctx.fillRect(-12,-12,2,2); ctx.beginPath(); ctx.moveTo(8,8); ctx.lineTo(11,11); ctx.stroke(); ctx.fillRect(10,10,2,2); }
+  if(tw.ultimate){ ctx.strokeStyle='#ffed4e'; ctx.lineWidth=3; ctx.globalAlpha=0.6; ctx.beginPath(); ctx.arc(0,0,13,0,Math.PI*2); ctx.stroke(); ctx.globalAlpha=1; }
+}
+function drawGeweerTower(tw){
+  ctx.fillStyle=tw.ultimate?'#2c3e50':'#444'; ctx.fillRect(-8,-6,16,12);
+  ctx.fillStyle=tw.ultimate?'#2980b9':'#777'; ctx.fillRect(8,-2,10,4);
+  ctx.fillStyle=tw.ultimate?'#ecf0f1':'#999'; ctx.fillRect(-4,-14,8,6);
+  if(tw.level>=2){ ctx.fillStyle='#777'; ctx.fillRect(-7,3,2,8); ctx.fillRect(5,3,2,8); }
+  if(tw.level>=3){ ctx.strokeStyle='#888'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,-4,7,0,Math.PI); ctx.stroke(); }
+}
+function drawSniperTower(tw){
+  ctx.fillStyle=tw.ultimate?'#01579b':'#0d47a1'; ctx.fillRect(-7,-6,14,12);
+  ctx.fillStyle=tw.ultimate?'#263238':'#37474f'; ctx.fillRect(7,-2,18,4);
+  ctx.fillStyle=tw.ultimate?'#ffd700':'#546e7a'; ctx.beginPath(); ctx.arc(-2,-9,4,0,Math.PI*2); ctx.fill(); ctx.fillRect(-4,-10,4,2);
+  if(tw.level>=2){ ctx.fillStyle=tw.ultimate?'#01579b':'#1565c0'; ctx.fillRect(20,-1,5,2); }
+  if(tw.level>=3){ ctx.fillStyle=tw.ultimate?'#ffd700':'#78909c'; ctx.fillRect(-7,6,3,6); ctx.fillRect(4,6,3,6); }
+  if(tw.ultimate){ ctx.strokeStyle='#00e5ff'; ctx.lineWidth=2; ctx.globalAlpha=0.7; ctx.strokeRect(-8,-7,16,14); ctx.globalAlpha=1; }
+}
+function drawAtoomTower(tw){
+  ctx.fillStyle=tw.ultimate?'#e74c3c':'#4caf50'; ctx.beginPath(); ctx.arc(0,0,10,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=tw.ultimate?'#e67e22':'#b2ffb2'; ctx.beginPath(); ctx.arc(0,0,5,0,Math.PI*2); ctx.fill();
+  const symbols=tw.level>=3?4:3;
+  ctx.strokeStyle='#000'; ctx.lineWidth=2;
+  for(let i=0;i<symbols;i++){ ctx.save(); ctx.rotate(i*Math.PI*2/symbols); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0,-8); ctx.stroke(); ctx.restore(); }
+  if(tw.level>=3){ ctx.fillStyle='#76ff03'; ctx.beginPath(); ctx.arc(0,0,3,0,Math.PI*2); ctx.fill(); }
+}
+function drawKatoenTower(tw){
+  ctx.fillStyle=tw.ultimate?'#27ae60':'#e8e2b8'; ctx.fillRect(-12,-12,24,24);
+  ctx.fillStyle=tw.ultimate?'#2ecc71':'#fff'; ctx.beginPath(); ctx.arc(0,0,7,0,Math.PI*2); ctx.fill();
+  const bollen=[[0,0],[-4,-4],[4,-4],[4,4],[-4,4]];
+  for(let i=1;i<=tw.level&&i<bollen.length;i++){ ctx.beginPath(); ctx.arc(bollen[i][0],bollen[i][1],3,0,Math.PI*2); ctx.fill(); }
+}
+function drawTsjaadinator(tw){
+  ctx.fillStyle=tw.ultimate?'#00ffff':'#00bcd4'; ctx.beginPath(); ctx.arc(0,0,11,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle=tw.ultimate?'#003366':'#00363a'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(-10,-10); ctx.lineTo(10,10); ctx.moveTo(10,-10); ctx.lineTo(-10,10); ctx.stroke();
+  if(tw.level>=2){ ctx.strokeStyle='#00bcd4'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,0,8,0,Math.PI*2); ctx.stroke(); }
+  if(tw.level>=3){ ctx.strokeStyle='#00bcd4'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,0,5,0,Math.PI*2); ctx.stroke(); }
+}
+
+function drawBananas(){
+  for(const banana of bananas){
+    ctx.save(); ctx.translate(banana.x,banana.y); ctx.rotate(-0.3);
+    ctx.fillStyle='#ffeb3b';
+    ctx.beginPath(); ctx.moveTo(-8,0); ctx.quadraticCurveTo(-6,-4,0,-5); ctx.quadraticCurveTo(6,-4,8,0); ctx.quadraticCurveTo(6,2,0,3); ctx.quadraticCurveTo(-6,2,-8,0); ctx.fill();
+    ctx.strokeStyle='#f9a825'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(-8,0); ctx.quadraticCurveTo(-6,-4,0,-5); ctx.quadraticCurveTo(6,-4,8,0); ctx.quadraticCurveTo(6,2,0,3); ctx.quadraticCurveTo(-6,2,-8,0); ctx.stroke();
+    ctx.fillStyle='#9e7e3a'; ctx.beginPath(); ctx.moveTo(-8,0); ctx.lineTo(-9,-2); ctx.lineTo(-7,-1); ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawProjectiles(){
+  for(const p of projectiles){
+    ctx.save(); ctx.translate(p.x,p.y);
+    const angle=Math.atan2(p.ty-p.y,p.tx-p.x); ctx.rotate(angle);
+
+    if(p.towerKey==='fakkel'){
+      ctx.fillStyle=p.gold?'#ff0000':'#ff8800'; ctx.strokeStyle=p.gold?'#ff4500':'#ff6b35'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(8,-3); ctx.lineTo(10,0); ctx.lineTo(8,3); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if(p.towerKey==='plaagdokter'){
+      ctx.strokeStyle=p.gold?'#ffd700':'#e91e63'; ctx.fillStyle=p.gold?'#ffd700':'#f8bbd0'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(-6,0); ctx.lineTo(6,0); ctx.stroke();
+      ctx.fillStyle=p.gold?'#ffd700':'#e91e63';
+      ctx.beginPath(); ctx.moveTo(6,0); ctx.lineTo(9,-2); ctx.lineTo(9,2); ctx.closePath(); ctx.fill();
+      ctx.fillRect(-8,-1,3,2);
+    } else if(p.towerKey==='sniper'){
+      ctx.fillStyle=p.gold?'#ffd700':'#ffeb3b'; ctx.beginPath(); ctx.ellipse(0,0,4,1.5,0,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle=p.gold?'#ff6b35':'#ff9800'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(-5,0); ctx.lineTo(-8,0); ctx.stroke();
+    } else if(p.towerKey==='atoom'){
+      ctx.fillStyle=p.gold?'#ffd700':'#2d5016'; ctx.strokeStyle=p.gold?'#ffed4e':'#4caf50'; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.arc(0,0,5,0,Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle=p.gold?'#ff6b35':'#ff4444'; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(-1.5,-5); ctx.lineTo(-2,-9); ctx.stroke();
+      ctx.fillStyle=p.gold?'#ffaa00':'#ff6b35'; ctx.beginPath(); ctx.arc(-2,-9,1.5,0,Math.PI*2); ctx.fill();
+    } else if(p.towerKey==='speer'){
+      ctx.strokeStyle=p.gold?'#ffd700':'#8b7355'; ctx.fillStyle=p.gold?'#ffd700':'#c0c0c0'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(-9,0); ctx.lineTo(6,0); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(6,0); ctx.lineTo(11,-3); ctx.lineTo(11,3); ctx.closePath(); ctx.fill();
+    } else if(p.towerKey==='boog'){
+      ctx.strokeStyle=p.gold?'#ffd700':'#8b4513'; ctx.fillStyle=p.gold?'#ffd700':'#696969'; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(-8,0); ctx.lineTo(8,0); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(8,0); ctx.lineTo(11,-2.5); ctx.lineTo(11,2.5); ctx.closePath(); ctx.fill();
+    } else if(p.towerKey==='tsjaadinator'){
+      ctx.strokeStyle=p.gold?'#ffd700':'#00bcd4'; ctx.fillStyle=p.gold?'#ffd700':'#00e5ff'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(-9,0); ctx.lineTo(7,0); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(7,0); ctx.lineTo(12,-3); ctx.lineTo(12,3); ctx.closePath(); ctx.fill();
+    } else if(p.towerKey==='geweer'){
+      ctx.fillStyle=p.gold?'#ffd700':'#ffeb3b';
+      ctx.beginPath(); ctx.ellipse(0,0,3.5,1.5,0,0,Math.PI*2); ctx.fill();
+    } else {
+      ctx.fillStyle=p.gold?'#ffd700':'black';
+      ctx.beginPath(); ctx.arc(0,0,2.5,0,Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+function drawExplosions(){
+  for(const ex of explosions){
+    ctx.globalAlpha=ex.t/22;
+    if(ex.gold){
+      const g=ctx.createRadialGradient(ex.x,ex.y,0,ex.x,ex.y,ex.r);
+      g.addColorStop(0,'#ffd700'); g.addColorStop(0.5,'#ffed4e'); g.addColorStop(1,'rgba(255,215,0,0)');
+      ctx.fillStyle=g;
+    } else {
+      const g=ctx.createRadialGradient(ex.x,ex.y,0,ex.x,ex.y,ex.r);
+      g.addColorStop(0,'#4caf50'); g.addColorStop(0.5,'#8bc34a'); g.addColorStop(1,'rgba(76,175,80,0)');
+      ctx.fillStyle=g;
+    }
+    ctx.beginPath(); ctx.arc(ex.x,ex.y,ex.r,0,Math.PI*2); ctx.fill();
+    ctx.globalAlpha=1;
+  }
+}
+
+function drawNuclearExplosions(){
+  for(const ne of nuclearExplosions){
+    const alpha=(ne.t/ne.maxT)*0.6;
+    const progress=1-(ne.t/ne.maxT);
+    const r=ne.range*progress;
+    ctx.globalAlpha=alpha;
+    const grad=ctx.createRadialGradient(ne.x,ne.y,0,ne.x,ne.y,r);
+    grad.addColorStop(0,'rgba(255,255,100,0.9)');
+    grad.addColorStop(0.3,'rgba(0,255,0,0.7)');
+    grad.addColorStop(0.6,'rgba(0,150,0,0.4)');
+    grad.addColorStop(1,'rgba(0,100,0,0)');
+    ctx.fillStyle=grad;
+    ctx.beginPath(); ctx.arc(ne.x,ne.y,r,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(0,255,0,0.8)'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.arc(ne.x,ne.y,r,0,Math.PI*2); ctx.stroke();
+    ctx.globalAlpha=1;
+  }
+}
+
+function drawRangeCircle(){
+  if(!hoveredTower) return;
+  const cfg=towerTypes[hoveredTower.key];
+  if(!cfg||cfg.range===0) return;
+  ctx.save();
+  ctx.strokeStyle='rgba(0,0,0,0.3)'; ctx.lineWidth=2; ctx.setLineDash([5,5]);
+  ctx.beginPath(); ctx.arc(hoveredTower.x,hoveredTower.y,cfg.range,0,Math.PI*2); ctx.stroke();
+  ctx.setLineDash([]); ctx.restore();
+}
+
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  drawPath();
+  drawRangeCircle();
+  towers.forEach(drawTower);
+  drawBananas();
+  enemies.forEach(drawEnemy);
+  drawProjectiles();
+  drawExplosions();
+  drawNuclearExplosions();
+}
+
+function loop(){
+  update(); draw();
+  if(!gameWon) requestAnimationFrame(loop);
+}
+
+console.log('🏜️ Tsjaad TD – Ultimate Edition + Settings 🐪');
+</script>
+</body>
+</html>
